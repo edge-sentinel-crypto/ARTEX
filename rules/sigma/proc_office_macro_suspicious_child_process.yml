@@ -1,0 +1,57 @@
+{
+  "title": "Office Document or PDF Reader Spawning Script Engine or Download Utility",
+  "id": "f68a3b17-4d69-4c7e-a190-7a1d4e6f8c10",
+  "status": "experimental",
+  "description": "Detects Microsoft Office applications or PDF viewers spawning script interpreters, shells, or outbound download tools indicative of malicious macros or weaponized documents.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1566/001/",
+    "https://attack.mitre.org/techniques/T1204/002/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.initial_access",
+    "attack.execution",
+    "attack.t1566.001",
+    "attack.t1204.002"
+  ],
+  "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+  },
+  "detection": {
+    "selection_doc_parent": {
+      "ParentImage|endswith": [
+        "\\WINWORD.EXE",
+        "\\EXCEL.EXE",
+        "\\POWERPNT.EXE",
+        "\\AcroRd32.exe",
+        "\\Acrobat.exe",
+        "\\FoxitPDFReader.exe"
+      ]
+    },
+    "selection_suspicious_child": {
+      "Image|endswith": [
+        "\\cmd.exe",
+        "\\powershell.exe",
+        "\\pwsh.exe",
+        "\\wscript.exe",
+        "\\cscript.exe",
+        "\\mshta.exe",
+        "\\certutil.exe",
+        "\\bitsadmin.exe",
+        "\\curl.exe",
+        "\\rundll32.exe"
+      ]
+    },
+    "condition": "selection_doc_parent and selection_suspicious_child"
+  },
+  "falsepositives": [
+    "Signed internal enterprise add-ins invoking administrative utilities (validate digital signature and parent document path)"
+  ],
+  "level": "critical",
+  "fields": [
+    "Image",
+    "CommandLine"
+  ]
+}

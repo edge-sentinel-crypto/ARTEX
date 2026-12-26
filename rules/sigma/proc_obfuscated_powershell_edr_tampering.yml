@@ -1,0 +1,60 @@
+{
+  "title": "Obfuscated PowerShell and Endpoint Security Tampering",
+  "id": "7a91c4e2-3d58-4b7a-9e21-4f8b2d6c9a02",
+  "status": "experimental",
+  "description": "Detects obfuscated or encoded PowerShell execution combined with AMSI, Defender, or execution-policy bypass flags commonly used prior to payload staging.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1059/001/",
+    "https://attack.mitre.org/techniques/T1562/001/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.execution",
+    "attack.defense_evasion",
+    "attack.t1059.001",
+    "attack.t1562.001"
+  ],
+  "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+  },
+  "detection": {
+    "selection_ps": {
+      "Image|endswith": [
+        "\\powershell.exe",
+        "\\pwsh.exe"
+      ]
+    },
+    "selection_obfuscation": {
+      "CommandLine|contains": [
+        " -enc ",
+        " -EncodedCommand ",
+        " -e ",
+        "FromBase64String",
+        "Invoke-Expression",
+        "IEX("
+      ]
+    },
+    "selection_tamper": {
+      "CommandLine|contains": [
+        "Set-MpPreference",
+        "DisableRealtimeMonitoring",
+        "Add-MpPreference",
+        "ExclusionPath",
+        "amsiInitFailed",
+        "AmsiUtils",
+        "Uninstall-WindowsFeature Windows-Defender"
+      ]
+    },
+    "condition": "selection_ps and (selection_tamper or selection_obfuscation)"
+  },
+  "falsepositives": [
+    "Signed administrative automation scripts using Base64 parameter passing (tune by parent process and signer)"
+  ],
+  "level": "high",
+  "fields": [
+    "Image",
+    "CommandLine"
+  ]
+}

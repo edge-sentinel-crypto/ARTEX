@@ -1,0 +1,33 @@
+{
+  "title": "Backup Size Collapse or Retention Protection Change",
+  "id": "2cad39c0-4817-4dfa-96f5-ae0706e0b323",
+  "description": "Vendor-neutral normalized backup events, not native file audit fields. Map empty_snapshot, size_collapse or retention_disabled only from a validated backup monitoring pipeline; restoration is not assessed by this rule.",
+  "tags": [
+    "attack.impact",
+    "attack.t1490"
+  ],
+  "logsource": {
+    "category": "application",
+    "product": "backup"
+  },
+  "detection": {
+    "selection_anomaly": {
+      "EventType": [
+        "empty_snapshot",
+        "size_collapse",
+        "retention_disabled"
+      ]
+    },
+    "condition": "selection_anomaly"
+  },
+  "falsepositives": [
+    "Approved retention changes or expected small snapshots"
+  ],
+  "level": "high",
+  "status": "experimental",
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "references": [
+    "https://attack.mitre.org/"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "title": "LOLBins With Unusual Network or Script Arguments",
+  "id": "1b9c28bf-3706-4cef-85e4-9df6f5dfa212",
+  "description": "Windows process triage for signed proxy binaries with URL or script-host arguments. This detects suspicious use, not all proxy execution.",
+  "tags": [
+    "attack.defense_evasion",
+    "attack.t1218"
+  ],
+  "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+  },
+  "detection": {
+    "selection_image": {
+      "Image|endswith": [
+        "\\mshta.exe",
+        "\\regsvr32.exe",
+        "\\rundll32.exe"
+      ]
+    },
+    "selection_argument": {
+      "CommandLine|contains": [
+        "https://",
+        "http://",
+        "javascript:",
+        "scrobj.dll"
+      ]
+    },
+    "condition": "selection_image and selection_argument"
+  },
+  "falsepositives": [
+    "Approved legacy application automation; verify signed binary, parent and target"
+  ],
+  "level": "high",
+  "status": "experimental",
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "references": [
+    "https://attack.mitre.org/"
+  ]
+}

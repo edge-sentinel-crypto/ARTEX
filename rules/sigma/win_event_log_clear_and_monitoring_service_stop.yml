@@ -1,0 +1,47 @@
+{
+  "title": "Windows Event Log Clear or Security Monitoring Service Stop",
+  "id": "0a8b17ae-26f5-4bde-a4d3-8ce5e4cef101",
+  "description": "Windows Security 1102, System 104 and Service Control Manager 7036 indicators. Normalize Provider_Name and param1/param2 from XML; localize state strings as needed.",
+  "tags": [
+    "attack.defense_evasion",
+    "attack.t1070.001",
+    "attack.t1562.001"
+  ],
+  "logsource": {
+    "product": "windows"
+  },
+  "detection": {
+    "selection_security_clear": {
+      "EventID": 1102,
+      "Provider_Name": "Microsoft-Windows-Eventlog"
+    },
+    "selection_system_clear": {
+      "EventID": 104,
+      "Provider_Name": "Microsoft-Windows-Eventlog"
+    },
+    "selection_service": {
+      "EventID": 7036,
+      "Provider_Name": "Service Control Manager",
+      "param1|contains": [
+        "Defender",
+        "Sense",
+        "Sysmon",
+        "Falcon",
+        "Wazuh",
+        "SplunkForwarder"
+      ],
+      "param2": "stopped"
+    },
+    "condition": "selection_security_clear or selection_system_clear or selection_service"
+  },
+  "falsepositives": [
+    "Authorized service upgrades and approved event-log maintenance"
+  ],
+  "level": "high",
+  "status": "experimental",
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "references": [
+    "https://attack.mitre.org/"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "title": "Kubernetes Cryptomining DaemonSet or Rogue Pod Deployment",
+  "id": "c35d9e84-1a36-4f4b-9e67-4d8a1b3c5f07",
+  "status": "experimental",
+  "description": "Kubernetes audit workload creation with miner indicators. Requires Request/RequestResponse audit bodies and normalization of requestObject to a serialized string field RequestObjectText. Does not detect all resource abuse.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1496/",
+    "https://attack.mitre.org/techniques/T1610/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.impact",
+    "attack.execution",
+    "attack.t1496",
+    "attack.t1610"
+  ],
+  "logsource": {
+    "product": "kubernetes",
+    "service": "audit"
+  },
+  "detection": {
+    "selection_workload_create": {
+      "verb": [
+        "create",
+        "update",
+        "patch"
+      ],
+      "objectRef.resource": [
+        "daemonsets",
+        "deployments",
+        "pods",
+        "cronjobs"
+      ]
+    },
+    "selection_miner_indicators": {
+      "RequestObjectText|contains": [
+        "xmrig",
+        "stratum+tcp://",
+        "stratum+ssl://",
+        "minexmr",
+        "nanopool",
+        "ethminer",
+        "cgminer",
+        "cryptonight",
+        "--donate-level"
+      ]
+    },
+    "condition": "selection_workload_create and selection_miner_indicators"
+  },
+  "falsepositives": [
+    "Security testing clusters executing authorized container detection drills"
+  ],
+  "level": "critical",
+  "fields": []
+}

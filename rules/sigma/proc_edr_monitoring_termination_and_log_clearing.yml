@@ -1,0 +1,72 @@
+{
+  "title": "Security Monitoring Agent Termination and Audit Log Clearing",
+  "id": "6d4a2b81-9f3c-4e15-8b42-1c9d7e3a5f01",
+  "status": "experimental",
+  "description": "Detects commands attempting to stop or disable EDR, auditd, or logging services, or clear/truncate system audit and event logs.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1562/001/",
+    "https://attack.mitre.org/techniques/T1070/002/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.defense_evasion",
+    "attack.t1562.001",
+    "attack.t1070.002"
+  ],
+  "logsource": {
+    "category": "process_creation",
+    "product": "linux"
+  },
+  "detection": {
+    "selection_service_stop": {
+      "Image|endswith": [
+        "/systemctl",
+        "/service",
+        "/pkill",
+        "/killall"
+      ],
+      "CommandLine|contains": [
+        "auditd",
+        "falcon-sensor",
+        "sentinelagent",
+        "osqueryd",
+        "wazuh-agent",
+        "rsyslog",
+        "syslog-ng",
+        "filebeat",
+        "fluent-bit",
+        "otelcol"
+      ]
+    },
+    "selection_stop_action": {
+      "CommandLine|contains": [
+        "stop",
+        "disable",
+        "mask",
+        "kill",
+        "pkill",
+        "killall"
+      ]
+    },
+    "selection_log_clear": {
+      "CommandLine|contains": [
+        "truncate -s 0 /var/log/",
+        "rm -rf /var/log/audit",
+        "rm -f /var/log/auth.log",
+        "rm -f /var/log/secure",
+        "auditctl -D",
+        "journalctl --vacuum-time=1s"
+      ]
+    },
+    "condition": "(selection_service_stop and selection_stop_action) or selection_log_clear"
+  },
+  "falsepositives": [
+    "Authorized maintenance or log-rotation upgrades executed by configuration management tools"
+  ],
+  "level": "critical",
+  "fields": [
+    "Image",
+    "CommandLine"
+  ]
+}

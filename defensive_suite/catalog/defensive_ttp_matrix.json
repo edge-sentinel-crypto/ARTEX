@@ -1,0 +1,2020 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-25",
+  "mapping_note": "Control mappings to NIST SP 800-53 Rev. 5, CMMC 2.0, FedRAMP High, and the CISA Zero Trust Maturity Model are conservative, illustrative alignments and do not establish compliance, certification, or authorization; CMMC levels differ by contract and tailored SSP baselines govern. MITRE ATT&CK technique and subtechnique IDs provide high-level behavioral framing and do not map 1:1 to every application logic flaw, privacy behavior, cryptographic module requirement, or AI risk (such as BOLA/IDOR, SSRF, prompt injection, document/web beacons, or FIPS 140-3 configuration); approximate mappings are explicitly noted in mechanics. Linked Sigma rules are experimental templates requiring telemetry mapping and tuning before operational use.",
+  "threats": [
+    {
+      "id": "DEF-001",
+      "title": "Document Open Beacon Privacy Exposure",
+      "scopes": [
+        "customer",
+        "network"
+      ],
+      "priority": "P2",
+      "mitre_attack": [
+        "T1598"
+      ],
+      "mechanics": "Documents containing remote images or linked external resources trigger outbound requests on open, revealing IP and timing metadata. ATT&CK mapping is approximate because document beacon tracking is a privacy and metadata exposure risk rather than direct exploitation.",
+      "detection_telemetry": [
+        "Outbound DNS and proxy logs from document viewer hosts",
+        "Email gateway and content inspection alerts for external document links"
+      ],
+      "preventive_controls": [
+        "Disable automatic remote content loading in document and mail clients",
+        "Strip external resource references during document sanitization"
+      ],
+      "sigma_rules": [],
+      "validation": "Open a benign local test document referencing a loopback-only URL in a sandboxed viewer and verify remote fetch blocking is enforced.",
+      "control_mappings": {
+        "nist_800_53": [
+          "SC-7",
+          "SI-3"
+        ],
+        "cmmc_2": [
+          "SC.L2-3.13.1"
+        ],
+        "fedramp_high": [
+          "SC-7"
+        ],
+        "cisa_zero_trust": [
+          "Network",
+          "Data"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1598/",
+        "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ]
+    },
+    {
+      "id": "DEF-002",
+      "title": "Stealth Browser and Website Tracking Exposure",
+      "scopes": [
+        "customer",
+        "network"
+      ],
+      "priority": "P2",
+      "mitre_attack": [
+        "T1592"
+      ],
+      "mechanics": "Unapproved third-party scripts or client fingerprinting collect browser attributes across sessions without consent. ATT&CK mapping is approximate because web privacy tracking does not directly align with adversary intrusion techniques.",
+      "detection_telemetry": [
+        "Content Security Policy violation telemetry",
+        "Web asset inventory and third-party script change logs"
+      ],
+      "preventive_controls": [
+        "Enforce strict Content Security Policy and Subresource Integrity",
+        "Apply managed browser tracking protection and extension allowlists"
+      ],
+      "sigma_rules": [],
+      "validation": "Audit rendered headers and script origins on an authorized staging page to verify CSP blocks unauthorized third-party origins.",
+      "control_mappings": {
+        "nist_800_53": [
+          "CM-7",
+          "SC-7"
+        ],
+        "cmmc_2": [
+          "CM.L2-3.4.6"
+        ],
+        "fedramp_high": [
+          "CM-7"
+        ],
+        "cisa_zero_trust": [
+          "Application and Workload",
+          "Data"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1592/",
+        "https://owasp.org/www-project-secure-headers/"
+      ]
+    },
+    {
+      "id": "DEF-003",
+      "title": "Cloud Audit Posture, IAM, Asset, and Log Visibility Gaps",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1562.008",
+        "T1098"
+      ],
+      "mechanics": "Over-privileged cloud IAM bindings, unmonitored assets, or altered audit log sinks hide unauthorized control-plane changes from defenders.",
+      "detection_telemetry": [
+        "Cloud control-plane audit logs for IAM and logging sink changes",
+        "Periodic cloud asset and posture drift inventory snapshots"
+      ],
+      "preventive_controls": [
+        "Enforce least-privilege IAM with separation of duties on log sinks",
+        "Require centralized immutable audit logging across all cloud projects"
+      ],
+      "sigma_rules": [
+        "rules/sigma/cloud_gcp_iam_and_audit_log_sink_tampering.yml"
+      ],
+      "validation": "Run authorized read-only cloud posture audits to verify active audit log sinks, asset visibility, and absence of overly broad IAM bindings.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-6",
+          "AU-2"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.5",
+          "AU.L2-3.3.1"
+        ],
+        "fedramp_high": [
+          "AC-6",
+          "AU-9"
+        ],
+        "cisa_zero_trust": [
+          "Identity",
+          "Visibility and Analytics"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1562/",
+        "https://cloud.google.com/logging/docs/audit"
+      ]
+    },
+    {
+      "id": "DEF-004",
+      "title": "Dependency Installation Callback Execution",
+      "scopes": [
+        "network",
+        "customer"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1195.002",
+        "T1059"
+      ],
+      "mechanics": "Package manager install hooks execute arbitrary scripts during dependency resolution, enabling unauthorized local inspection or outbound network callbacks.",
+      "detection_telemetry": [
+        "Endpoint process telemetry showing package managers spawning shells",
+        "Build-host egress proxy logs during dependency install stages"
+      ],
+      "preventive_controls": [
+        "Disable automatic install lifecycle scripts in package managers where feasible",
+        "Pin dependency digests and restrict build-host outbound egress"
+      ],
+      "sigma_rules": [
+        "rules/sigma/proc_suspicious_package_postinstall_exec.yml"
+      ],
+      "validation": "Verify CI and workstation package manager configs enforce lockfiles, digest pinning, and disabled install scripts on a test repository.",
+      "control_mappings": {
+        "nist_800_53": [
+          "CM-7",
+          "SR-3"
+        ],
+        "cmmc_2": [
+          "CM.L2-3.4.7"
+        ],
+        "fedramp_high": [
+          "CM-7",
+          "SR-3"
+        ],
+        "cisa_zero_trust": [
+          "Application and Workload",
+          "Network"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1195/",
+        "https://slsa.dev/"
+      ]
+    },
+    {
+      "id": "DEF-005",
+      "title": "Unauthorized GPU Job and Compute Process Interference",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1489",
+        "T1496"
+      ],
+      "mechanics": "Unauthorized process termination, priority manipulation, or unapproved workloads on GPU nodes disrupt critical compute jobs and degrade availability.",
+      "detection_telemetry": [
+        "GPU scheduler job submission and termination audit logs",
+        "Host GPU utilization and process-owner telemetry"
+      ],
+      "preventive_controls": [
+        "Enforce per-user cgroup and scheduler isolation on GPU clusters",
+        "Restrict host-level process signaling to authorized cluster administrators"
+      ],
+      "sigma_rules": [],
+      "validation": "Verify a non-privileged test account cannot inspect or signal another user's GPU job within the cluster scheduler.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-3",
+          "SC-6"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.2"
+        ],
+        "fedramp_high": [
+          "AC-3",
+          "SC-6"
+        ],
+        "cisa_zero_trust": [
+          "Identity",
+          "Application and Workload"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1489/",
+        "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ]
+    },
+    {
+      "id": "DEF-006",
+      "title": "Environment File and Cloud Secret Leakage",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1552.001"
+      ],
+      "mechanics": "Plaintext credentials in local environment files, repositories, or cloud CLI directories are exposed via weak permissions, accidental commits, or unauthorized reads.",
+      "detection_telemetry": [
+        "File access telemetry on local secret stores and cloud credential paths",
+        "Automated secret-scanning alerts across repositories and build logs"
+      ],
+      "preventive_controls": [
+        "Replace static long-lived keys with short-lived workload identity federation",
+        "Enforce pre-commit secret scanning and restrictive file permissions"
+      ],
+      "sigma_rules": [
+        "rules/sigma/file_dotenv_and_cloud_credential_harvesting.yml"
+      ],
+      "validation": "Run authorized hygiene scans against local directories to confirm no unencrypted secret files or overly permissive credential modes exist.",
+      "control_mappings": {
+        "nist_800_53": [
+          "IA-5",
+          "SC-28"
+        ],
+        "cmmc_2": [
+          "IA.L2-3.5.10"
+        ],
+        "fedramp_high": [
+          "IA-5",
+          "SC-28"
+        ],
+        "cisa_zero_trust": [
+          "Identity",
+          "Data"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1552/",
+        "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      ]
+    },
+    {
+      "id": "DEF-007",
+      "title": "Browser Credential and Session Cookie Store Exposure",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1555.003",
+        "T1539"
+      ],
+      "mechanics": "Non-browser processes accessing local browser credential databases or cookie stores enable unauthorized reuse of active web sessions.",
+      "detection_telemetry": [
+        "Endpoint file-access telemetry targeting browser profile credential files",
+        "Identity provider alerts for session token reuse from new devices"
+      ],
+      "preventive_controls": [
+        "Disable built-in browser password saving in favor of managed enterprise vaults",
+        "Enforce short session lifetimes and device-bound authentication tokens"
+      ],
+      "sigma_rules": [
+        "rules/sigma/proc_browser_credential_and_cookie_store_access.yml"
+      ],
+      "validation": "Verify enterprise browser policies disable password manager storage and confirm EDR telemetry logs non-browser profile reads in a lab.",
+      "control_mappings": {
+        "nist_800_53": [
+          "IA-5",
+          "SC-23"
+        ],
+        "cmmc_2": [
+          "IA.L2-3.5.10",
+          "SC.L2-3.13.15"
+        ],
+        "fedramp_high": [
+          "IA-5",
+          "SC-23"
+        ],
+        "cisa_zero_trust": [
+          "Identity",
+          "Device"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1555/",
+        "https://attack.mitre.org/techniques/T1539/"
+      ]
+    },
+    {
+      "id": "DEF-008",
+      "title": "SSO Credential Phishing and Authentication Abuse",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1566",
+        "T1078"
+      ],
+      "mechanics": "Deceptive login pages capture federated SSO credentials, enabling unauthorized access across connected enterprise and SaaS applications.",
+      "detection_telemetry": [
+        "Identity provider sign-in risk and anomalous geolocation alerts",
+        "Email gateway and DNS filtering logs for newly registered lookalike domains"
+      ],
+      "preventive_controls": [
+        "Enforce phishing-resistant FIDO2 or PIV authentication for SSO",
+        "Require managed, compliant devices via conditional access policies"
+      ],
+      "sigma_rules": [],
+      "validation": "Review IdP conditional access rules to confirm legacy authentication is blocked and phishing-resistant MFA is enforced for privileged users.",
+      "control_mappings": {
+        "nist_800_53": [
+          "IA-2",
+          "AT-2"
+        ],
+        "cmmc_2": [
+          "IA.L2-3.5.3"
+        ],
+        "fedramp_high": [
+          "IA-2"
+        ],
+        "cisa_zero_trust": [
+          "Identity"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1566/",
+        "https://www.cisa.gov/resources-tools/resources/phishing-resistant-mfa"
+      ]
+    },
+    {
+      "id": "DEF-009",
+      "title": "Sensitive Shared-Drive and Cloud Storage Exposure",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1530",
+        "T1039"
+      ],
+      "mechanics": "Publicly readable buckets, unrestricted sharing links, or broad group ACLs expose sensitive files in cloud storage and collaboration drives.",
+      "detection_telemetry": [
+        "Cloud storage policy modification and public-access audit logs",
+        "DLP and collaboration sharing alerts for external link creation"
+      ],
+      "preventive_controls": [
+        "Enforce organization-wide public access prevention on storage buckets",
+        "Apply data classification labels and periodic entitlement reviews"
+      ],
+      "sigma_rules": [],
+      "validation": "Run read-only cloud storage posture checks to verify public access prevention and uniform bucket-level access are enabled.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-3",
+          "AC-21"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.3"
+        ],
+        "fedramp_high": [
+          "AC-3",
+          "AC-21"
+        ],
+        "cisa_zero_trust": [
+          "Data"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1530/",
+        "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ]
+    },
+    {
+      "id": "DEF-010",
+      "title": "API Authentication and Access Control Failure",
+      "scopes": [
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1190",
+        "T1078"
+      ],
+      "mechanics": "Missing token verification, overly broad API keys, or inconsistent authorization middleware allow unauthorized access to protected API routes. ATT&CK mapping is approximate for application authorization logic flaws.",
+      "detection_telemetry": [
+        "API gateway authentication failure and authorization denial logs",
+        "Anomalous API token usage across unexpected client endpoints"
+      ],
+      "preventive_controls": [
+        "Enforce centralized deny-by-default authentication on all API gateways",
+        "Scope API tokens to minimal permissions with automated rotation"
+      ],
+      "sigma_rules": [],
+      "validation": "Execute authorized API integration tests verifying unauthenticated and low-privilege tokens receive HTTP 401 or 403 on protected routes.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-3",
+          "IA-2"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.1"
+        ],
+        "fedramp_high": [
+          "AC-3",
+          "IA-2"
+        ],
+        "cisa_zero_trust": [
+          "Identity",
+          "Application and Workload"
+        ]
+      },
+      "references": [
+        "https://owasp.org/API-Security/",
+        "https://attack.mitre.org/techniques/T1190/"
+      ]
+    },
+    {
+      "id": "DEF-011",
+      "title": "SMB Share Discovery and Bulk Data Access",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1135",
+        "T1039"
+      ],
+      "mechanics": "Rapid enumeration of internal SMB shares followed by high-volume file reads signals potential unauthorized internal collection or staging.",
+      "detection_telemetry": [
+        "File server SMB session and share access audit logs",
+        "Network flow telemetry showing unusual east-west SMB transfer volume"
+      ],
+      "preventive_controls": [
+        "Enforce SMB signing, encryption, and least-privilege NTFS share ACLs",
+        "Segment workstation subnets from direct administrative share access"
+      ],
+      "sigma_rules": [
+        "rules/sigma/net_smb_share_bulk_enumeration_and_access.yml"
+      ],
+      "validation": "Review file server ACLs and verify SMB signing requirements and share-access auditing are active on internal file servers.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-3",
+          "SC-7"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.2",
+          "SC.L2-3.13.1"
+        ],
+        "fedramp_high": [
+          "AC-3",
+          "SC-8"
+        ],
+        "cisa_zero_trust": [
+          "Network",
+          "Data"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1135/",
+        "https://attack.mitre.org/techniques/T1039/"
+      ]
+    },
+    {
+      "id": "DEF-012",
+      "title": "Obfuscated Scripting, Native Utility Abuse, and EDR Tampering",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1059.001",
+        "T1218",
+        "T1562.001"
+      ],
+      "mechanics": "Encoded scripting commands and built-in administrative utilities are abused to run unauthorized actions while attempting to disable endpoint controls.",
+      "detection_telemetry": [
+        "Script interpreter block logging and process command-line telemetry",
+        "EDR tamper-protection and configuration change alerts"
+      ],
+      "preventive_controls": [
+        "Enforce constrained script execution and signed script policies",
+        "Enable EDR tamper protection and restrict local administrator rights"
+      ],
+      "sigma_rules": [
+        "rules/sigma/proc_obfuscated_powershell_edr_tampering.yml",
+        "rules/sigma/proc_lolbin_unusual_network_execution.yml"
+      ],
+      "validation": "Verify script block logging, application allowlisting, and EDR tamper protection status through read-only endpoint policy queries.",
+      "control_mappings": {
+        "nist_800_53": [
+          "CM-7",
+          "SI-4"
+        ],
+        "cmmc_2": [
+          "CM.L2-3.4.7",
+          "SI.L2-3.14.6"
+        ],
+        "fedramp_high": [
+          "CM-7",
+          "SI-4"
+        ],
+        "cisa_zero_trust": [
+          "Device",
+          "Visibility and Analytics"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1059/",
+        "https://attack.mitre.org/techniques/T1562/"
+      ]
+    },
+    {
+      "id": "DEF-013",
+      "title": "Typosquatted Package and Install Hook Abuse",
+      "scopes": [
+        "network",
+        "customer"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1195.002",
+        "T1036"
+      ],
+      "mechanics": "Lookalike package names or namespace confusion cause build pipelines and developers to pull untrusted packages that execute code on install.",
+      "detection_telemetry": [
+        "Artifact registry proxy logs for newly introduced external packages",
+        "Endpoint process alerts for unexpected install-time child processes"
+      ],
+      "preventive_controls": [
+        "Route all package downloads through a curated internal artifact proxy",
+        "Reserve internal package namespaces and require lockfile reviews in PRs"
+      ],
+      "sigma_rules": [
+        "rules/sigma/proc_suspicious_package_postinstall_exec.yml"
+      ],
+      "validation": "Verify build environments resolve dependencies only via the internal curated registry mirror and reject unapproved package additions.",
+      "control_mappings": {
+        "nist_800_53": [
+          "SA-10",
+          "SR-3"
+        ],
+        "cmmc_2": [
+          "CM.L2-3.4.8"
+        ],
+        "fedramp_high": [
+          "SA-10",
+          "SR-3"
+        ],
+        "cisa_zero_trust": [
+          "Application and Workload"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1195/",
+        "https://slsa.dev/"
+      ]
+    },
+    {
+      "id": "DEF-014",
+      "title": "Office Document Macro Child Process Execution",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1204.002",
+        "T1059.005"
+      ],
+      "mechanics": "Untrusted office documents invoke embedded macros that spawn shell or scripting child processes on user endpoints.",
+      "detection_telemetry": [
+        "Endpoint process-tree telemetry showing office apps spawning interpreters",
+        "Email and web gateway telemetry for macro-enabled attachments"
+      ],
+      "preventive_controls": [
+        "Block macros from internet-origin files by default via endpoint policy",
+        "Enforce attack surface reduction rules preventing office child processes"
+      ],
+      "sigma_rules": [
+        "rules/sigma/proc_office_macro_suspicious_child_process.yml"
+      ],
+      "validation": "Audit managed workstation policy baselines to confirm internet macros are blocked and office child-process restrictions are enforced.",
+      "control_mappings": {
+        "nist_800_53": [
+          "CM-7",
+          "SI-3"
+        ],
+        "cmmc_2": [
+          "CM.L2-3.4.6",
+          "SI.L2-3.14.2"
+        ],
+        "fedramp_high": [
+          "CM-7",
+          "SI-3"
+        ],
+        "cisa_zero_trust": [
+          "Device"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1204/",
+        "https://www.cisa.gov/cybersecurity-best-practices"
+      ]
+    },
+    {
+      "id": "DEF-015",
+      "title": "Security Monitoring Termination and Audit Log Clearing",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1562.001",
+        "T1070.001",
+        "T1070.002"
+      ],
+      "mechanics": "Disabling security agents, stopping audit services, or purging local logs removes defensive visibility and impedes incident investigation.",
+      "detection_telemetry": [
+        "Central SIEM heartbeat alerts for missing host telemetry",
+        "Host audit logs recording service stop or log-clear operations"
+      ],
+      "preventive_controls": [
+        "Forward logs in real time to an external write-protected SIEM",
+        "Protect security daemons with tamper prevention and privilege separation"
+      ],
+      "sigma_rules": [
+        "rules/sigma/proc_edr_monitoring_termination_and_log_clearing.yml",
+        "rules/sigma/win_event_log_clear_and_monitoring_service_stop.yml"
+      ],
+      "validation": "Inspect service-status exports via hygiene checks and verify SIEM missing-host alerting triggers within SLA during a planned maintenance test.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AU-9",
+          "SI-4"
+        ],
+        "cmmc_2": [
+          "AU.L2-3.3.8",
+          "SI.L2-3.14.6"
+        ],
+        "fedramp_high": [
+          "AU-9",
+          "SI-4"
+        ],
+        "cisa_zero_trust": [
+          "Visibility and Analytics",
+          "Device"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1562/",
+        "https://attack.mitre.org/techniques/T1070/"
+      ]
+    },
+    {
+      "id": "DEF-016",
+      "title": "Kubernetes Unauthorized Compute and Cryptomining Abuse",
+      "scopes": [
+        "network",
+        "customer"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1496",
+        "T1610"
+      ],
+      "mechanics": "Unapproved container deployments or DaemonSet changes hijack cluster compute resources for cryptomining, causing billing spikes and workload starvation.",
+      "detection_telemetry": [
+        "Kubernetes API audit logs for pod and DaemonSet creation",
+        "Cluster runtime CPU/GPU anomaly and egress DNS alerts"
+      ],
+      "preventive_controls": [
+        "Enforce admission policies requiring signed images from trusted registries",
+        "Apply Pod Security Standards, resource quotas, and egress network policies"
+      ],
+      "sigma_rules": [
+        "rules/sigma/k8s_cryptomining_daemonset_and_pod_anomaly.yml"
+      ],
+      "validation": "Test Kubernetes admission controls by submitting an unsigned benign container manifest and confirming admission rejection.",
+      "control_mappings": {
+        "nist_800_53": [
+          "CM-7",
+          "SC-6"
+        ],
+        "cmmc_2": [
+          "CM.L2-3.4.8"
+        ],
+        "fedramp_high": [
+          "CM-7",
+          "SC-6"
+        ],
+        "cisa_zero_trust": [
+          "Application and Workload",
+          "Network"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1496/",
+        "https://kubernetes.io/docs/concepts/security/pod-security-standards/"
+      ]
+    },
+    {
+      "id": "DEF-017",
+      "title": "Empty, Truncated, or Overwritten Backup Anomalies",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1490",
+        "T1485"
+      ],
+      "mechanics": "Backup snapshots that are unexpectedly zero-byte, sharply truncated, or deleted compromise recovery integrity and can signal destructive tampering.",
+      "detection_telemetry": [
+        "Backup job completion, archive size delta, and checksum logs",
+        "Storage object deletion and retention-policy change audit logs"
+      ],
+      "preventive_controls": [
+        "Store backups in immutable WORM vaults under separate administrative accounts",
+        "Automate integrity verification and periodic full restore drills"
+      ],
+      "sigma_rules": [
+        "rules/sigma/file_backup_truncation_and_deletion_anomaly.yml",
+        "rules/sigma/backup_normalized_size_or_retention_anomaly.yml"
+      ],
+      "validation": "Run backup size baseline checks alongside periodic isolated restore tests to verify snapshots are complete and recoverable.",
+      "control_mappings": {
+        "nist_800_53": [
+          "CP-9",
+          "CP-10"
+        ],
+        "cmmc_2": [
+          "SI.L2-3.14.1"
+        ],
+        "fedramp_high": [
+          "CP-9",
+          "CP-10"
+        ],
+        "cisa_zero_trust": [
+          "Data"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1490/",
+        "https://www.cisa.gov/stopransomware"
+      ]
+    },
+    {
+      "id": "DEF-018",
+      "title": "Disguised Document and Archive Information Theft",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1204.002",
+        "T1036",
+        "T1041"
+      ],
+      "mechanics": "Sensitive datasets are repackaged, renamed, or embedded into seemingly ordinary documents or archives to bypass naive egress controls.",
+      "detection_telemetry": [
+        "DLP content and file-type mismatch alerts at egress proxies",
+        "Endpoint telemetry for bulk archiving of sensitive directories"
+      ],
+      "preventive_controls": [
+        "Enforce content-aware DLP with true file-type inspection",
+        "Apply sensitivity labeling and restrict removable media and personal uploads"
+      ],
+      "sigma_rules": [],
+      "validation": "Send a benign labeled test file with a mismatched extension through a staging egress policy check to verify DLP detection.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-4",
+          "SC-7"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.3",
+          "MP.L2-3.8.7"
+        ],
+        "fedramp_high": [
+          "AC-4",
+          "SC-7"
+        ],
+        "cisa_zero_trust": [
+          "Data",
+          "Network"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1560/",
+        "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ]
+    },
+    {
+      "id": "DEF-019",
+      "title": "Unauthorized Server and Administrative Service Access",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1021",
+        "T1078"
+      ],
+      "mechanics": "Unapproved remote logins to SSH, management planes, or administrative jump hosts grant high-privilege access to production systems.",
+      "detection_telemetry": [
+        "Bastion and host authentication logs for privileged login sessions",
+        "Network perimeter alerts for exposed management ports"
+      ],
+      "preventive_controls": [
+        "Remove direct internet exposure from management ports using zero-trust access",
+        "Require short-lived SSH certificates and MFA for all administrative logins"
+      ],
+      "sigma_rules": [],
+      "validation": "Audit perimeter firewall policies and bastion logs to verify management interfaces are inaccessible from untrusted networks.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-17",
+          "IA-2"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.12",
+          "IA.L2-3.5.3"
+        ],
+        "fedramp_high": [
+          "AC-17",
+          "IA-2"
+        ],
+        "cisa_zero_trust": [
+          "Identity",
+          "Network"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1021/",
+        "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ]
+    },
+    {
+      "id": "DEF-020",
+      "title": "VPN and Proxy Identity Anonymization Risk",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P2",
+      "mitre_attack": [
+        "T1090"
+      ],
+      "mechanics": "Commercial VPNs and proxies mask client network origin; legitimate privacy use is not inherently malicious, so risk controls must rely on strong identity and device attestation rather than IP blocking alone.",
+      "detection_telemetry": [
+        "Identity provider sign-in telemetry combining IP context with device posture",
+        "API and SaaS fraud analytics for impossible-travel or session anomalies"
+      ],
+      "preventive_controls": [
+        "Require managed device certificates and phishing-resistant MFA for internal access",
+        "Apply risk-based step-up verification instead of blanket privacy-VPN lockouts"
+      ],
+      "sigma_rules": [],
+      "validation": "Review IdP conditional access policies to verify access decisions prioritize device compliance and strong authentication over static IP allowlists.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-17",
+          "IA-2"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.12"
+        ],
+        "fedramp_high": [
+          "AC-17",
+          "SI-4"
+        ],
+        "cisa_zero_trust": [
+          "Identity",
+          "Device"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1090/",
+        "https://www.cisa.gov/zero-trust-maturity-model"
+      ]
+    },
+    {
+      "id": "DEF-021",
+      "title": "Authorized Website Vulnerability Management Coverage Gaps",
+      "scopes": [
+        "customer"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1190"
+      ],
+      "mechanics": "Unmonitored external web assets, misconfigured TLS, or missing defensive HTTP headers weaken customer-facing web posture. ATT&CK mapping is approximate for continuous web hygiene governance.",
+      "detection_telemetry": [
+        "Authorized external attack-surface inventory and TLS expiry telemetry",
+        "Automated security header and configuration drift checks"
+      ],
+      "preventive_controls": [
+        "Maintain an authoritative web asset registry with scheduled authorized scans",
+        "Enforce standard TLS baselines and defensive HTTP security headers"
+      ],
+      "sigma_rules": [],
+      "validation": "Review passive HTTP header exports and authorized staging scan reports while noting passive header checks do not prove backend auth or tenant isolation.",
+      "control_mappings": {
+        "nist_800_53": [
+          "RA-5",
+          "CM-8"
+        ],
+        "cmmc_2": [
+          "RA.L2-3.11.2"
+        ],
+        "fedramp_high": [
+          "RA-5",
+          "CM-8"
+        ],
+        "cisa_zero_trust": [
+          "Application and Workload",
+          "Visibility and Analytics"
+        ]
+      },
+      "references": [
+        "https://owasp.org/www-project-secure-headers/",
+        "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ]
+    },
+    {
+      "id": "DEF-022",
+      "title": "Known Vulnerability Exposure and Patch Governance Gaps",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1190",
+        "T1203"
+      ],
+      "mechanics": "Unpatched known vulnerabilities across operating systems, containers, and third-party libraries leave predictable entry points open to exploitation.",
+      "detection_telemetry": [
+        "Authenticated vulnerability scanner and package inventory telemetry",
+        "CISA KEV and vendor advisory tracking alerts against asset SBOMs"
+      ],
+      "preventive_controls": [
+        "Enforce risk-based patch SLAs prioritizing CISA KEV and internet-facing assets",
+        "Automate container image rebuilds and OS security updates"
+      ],
+      "sigma_rules": [],
+      "validation": "Compare current authenticated vulnerability inventories against CISA KEV remediation SLAs and verify zero overdue critical exposures.",
+      "control_mappings": {
+        "nist_800_53": [
+          "SI-2",
+          "RA-5"
+        ],
+        "cmmc_2": [
+          "SI.L2-3.14.1",
+          "RA.L2-3.11.2"
+        ],
+        "fedramp_high": [
+          "SI-2",
+          "RA-5"
+        ],
+        "cisa_zero_trust": [
+          "Device",
+          "Application and Workload"
+        ]
+      },
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+        "https://attack.mitre.org/techniques/T1190/"
+      ]
+    },
+    {
+      "id": "DEF-023",
+      "title": "Adversary-in-the-Middle Phishing and MFA Fatigue Abuse",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1557",
+        "T1621",
+        "T1539"
+      ],
+      "mechanics": "Reverse-proxy phishing intercepts session cookies after OTP entry, while repeated push prompts coerce users into approving unauthorized logins.",
+      "detection_telemetry": [
+        "Identity provider logs for repeated MFA denials followed by approval",
+        "Session anomalies showing sign-in origin mismatch with token replay"
+      ],
+      "preventive_controls": [
+        "Deploy domain-bound FIDO2 or PIV phishing-resistant MFA",
+        "Enable number matching, rate limits, and context display if push MFA remains during migration"
+      ],
+      "sigma_rules": [],
+      "validation": "Audit IdP authentication methods policy to verify push-only MFA is phased out in favor of FIDO2 or PIV for sensitive roles.",
+      "control_mappings": {
+        "nist_800_53": [
+          "IA-2",
+          "SI-4"
+        ],
+        "cmmc_2": [
+          "IA.L2-3.5.3"
+        ],
+        "fedramp_high": [
+          "IA-2"
+        ],
+        "cisa_zero_trust": [
+          "Identity"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1621/",
+        "https://www.cisa.gov/resources-tools/resources/phishing-resistant-mfa"
+      ]
+    },
+    {
+      "id": "DEF-024",
+      "title": "Kerberos Service Ticket Abuse and NTLM Relay Exposure",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1558.003",
+        "T1557.001"
+      ],
+      "mechanics": "Weak service account passwords allow offline cracking of requested Kerberos tickets, while unsigned NTLM protocols permit authentication relay across internal hosts.",
+      "detection_telemetry": [
+        "Directory service logs for bulk service ticket requests or legacy RC4 encryption",
+        "Internal network telemetry for NTLM authentication fallback events"
+      ],
+      "preventive_controls": [
+        "Use Group Managed Service Accounts with AES-only Kerberos encryption",
+        "Enforce SMB signing, LDAP signing, and EPA while phasing out NTLM"
+      ],
+      "sigma_rules": [],
+      "validation": "Inspect directory policy baselines to verify AES-only Kerberos, gMSA usage on SPNs, and mandatory SMB and LDAP signing.",
+      "control_mappings": {
+        "nist_800_53": [
+          "IA-5",
+          "SC-8"
+        ],
+        "cmmc_2": [
+          "IA.L2-3.5.7",
+          "SC.L2-3.13.8"
+        ],
+        "fedramp_high": [
+          "IA-5",
+          "SC-8"
+        ],
+        "cisa_zero_trust": [
+          "Identity",
+          "Network"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1558/",
+        "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ]
+    },
+    {
+      "id": "DEF-025",
+      "title": "Lateral Movement via SMB, RDP, and WMI",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1021.002",
+        "T1021.001",
+        "T1047"
+      ],
+      "mechanics": "Compromised credentials are reused over administrative protocols such as SMB, RDP, and WMI to pivot across workstations and servers.",
+      "detection_telemetry": [
+        "Host authentication logs for unusual peer-to-peer remote logons",
+        "EDR process telemetry for remote WMI or service-based execution"
+      ],
+      "preventive_controls": [
+        "Enforce host-based firewalls blocking workstation-to-workstation SMB, RDP, and WMI",
+        "Deploy unique managed local administrator credentials and tiered administration"
+      ],
+      "sigma_rules": [],
+      "validation": "Test internal firewall segmentation between two authorized test workstations to verify direct SMB, RDP, and WMI connections are dropped.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-6",
+          "SC-7"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.5",
+          "SC.L2-3.13.1"
+        ],
+        "fedramp_high": [
+          "AC-6",
+          "SC-7"
+        ],
+        "cisa_zero_trust": [
+          "Network",
+          "Identity"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1021/",
+        "https://attack.mitre.org/techniques/T1047/"
+      ]
+    },
+    {
+      "id": "DEF-026",
+      "title": "Vulnerable Kernel Driver Abuse and EDR Blinding",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1068",
+        "T1562"
+      ],
+      "mechanics": "Loading known-vulnerable signed kernel drivers enables kernel-level tampering to silence endpoint detection sensors.",
+      "detection_telemetry": [
+        "Operating system kernel driver load and signature telemetry",
+        "EDR sensor health and unexpected telemetry gap alerts"
+      ],
+      "preventive_controls": [
+        "Enable OS vulnerable driver blocklists and memory integrity controls",
+        "Restrict driver installation privileges and enforce Secure Boot"
+      ],
+      "sigma_rules": [],
+      "validation": "Audit managed endpoint configuration baselines to confirm Secure Boot, memory integrity, and vulnerable driver blocklists are enabled.",
+      "control_mappings": {
+        "nist_800_53": [
+          "CM-7",
+          "SI-7"
+        ],
+        "cmmc_2": [
+          "CM.L2-3.4.8",
+          "SI.L2-3.14.6"
+        ],
+        "fedramp_high": [
+          "SI-7"
+        ],
+        "cisa_zero_trust": [
+          "Device"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1068/",
+        "https://attack.mitre.org/techniques/T1562/"
+      ]
+    },
+    {
+      "id": "DEF-027",
+      "title": "Local Secret Store and DPAPI Credential Extraction",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1555",
+        "T1003.001"
+      ],
+      "mechanics": "Unauthorized processes running in a user or elevated context access OS secret vaults or DPAPI master keys to recover stored credentials.",
+      "detection_telemetry": [
+        "EDR alerts for suspicious access to OS credential vault and LSASS memory",
+        "Audit logs for unauthorized backup or export of local key material"
+      ],
+      "preventive_controls": [
+        "Enable hardware-backed credential isolation and Protected Process Light",
+        "Eliminate persistent privileged logons on standard workstations"
+      ],
+      "sigma_rules": [],
+      "validation": "Verify hardware-backed credential guard and LSASS protection flags across managed endpoints via read-only compliance queries.",
+      "control_mappings": {
+        "nist_800_53": [
+          "IA-5",
+          "SC-28"
+        ],
+        "cmmc_2": [
+          "IA.L2-3.5.10"
+        ],
+        "fedramp_high": [
+          "IA-5",
+          "SI-7"
+        ],
+        "cisa_zero_trust": [
+          "Device",
+          "Identity"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1555/",
+        "https://attack.mitre.org/techniques/T1003/"
+      ]
+    },
+    {
+      "id": "DEF-028",
+      "title": "Covert DNS and HTTPS Data Exfiltration",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1048",
+        "T1041",
+        "T1071.004",
+        "T1071.001"
+      ],
+      "mechanics": "Unauthorized data transfers hide inside high-entropy DNS queries or outbound HTTPS sessions to uncategorized external endpoints.",
+      "detection_telemetry": [
+        "Protective DNS logs monitoring query length, entropy, and rare domains",
+        "Egress proxy logs for anomalous upload-to-download volume ratios"
+      ],
+      "preventive_controls": [
+        "Force all DNS and web egress through inspected internal resolvers and proxies",
+        "Apply egress allowlists for sensitive server and data-processing subnets"
+      ],
+      "sigma_rules": [],
+      "validation": "Verify sensitive server subnets cannot bypass internal DNS resolvers or egress proxies using benign connectivity checks.",
+      "control_mappings": {
+        "nist_800_53": [
+          "SC-7",
+          "SI-4"
+        ],
+        "cmmc_2": [
+          "SC.L2-3.13.1",
+          "SI.L2-3.14.6"
+        ],
+        "fedramp_high": [
+          "SC-7",
+          "SI-4"
+        ],
+        "cisa_zero_trust": [
+          "Network",
+          "Visibility and Analytics"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1048/",
+        "https://www.cisa.gov/protective-domain-name-system-resolver"
+      ]
+    },
+    {
+      "id": "DEF-029",
+      "title": "Insider Misuse and GPU Cluster Scheduling Abuse",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1078",
+        "T1496"
+      ],
+      "mechanics": "Authorized users exceed assigned compute quotas, bypass scheduler queues, or run unapproved workloads on shared high-cost GPU infrastructure.",
+      "detection_telemetry": [
+        "Scheduler accounting logs tracking per-user GPU hours and queue overrides",
+        "Cluster telemetry comparing running containers against approved job records"
+      ],
+      "preventive_controls": [
+        "Enforce hard resource quotas, role-based queue admission, and chargeback alerts",
+        "Disable direct SSH execution on compute nodes outside managed schedulers"
+      ],
+      "sigma_rules": [],
+      "validation": "Verify compute scheduler quota enforcement by submitting a benign test job exceeding an assigned test-user quota and confirming rejection.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-6",
+          "AU-6"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.5",
+          "AU.L2-3.3.1"
+        ],
+        "fedramp_high": [
+          "AC-6",
+          "SC-6"
+        ],
+        "cisa_zero_trust": [
+          "Identity",
+          "Visibility and Analytics"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1078/",
+        "https://attack.mitre.org/techniques/T1496/"
+      ]
+    },
+    {
+      "id": "DEF-030",
+      "title": "Ransomware Impact and Immutable Backup Sabotage",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1486",
+        "T1490"
+      ],
+      "mechanics": "Mass file encryption combined with attempts to delete snapshots or disable backup vaults maximizes operational disruption and extortion leverage.",
+      "detection_telemetry": [
+        "EDR behavioral alerts for rapid mass file modification or shadow copy deletion",
+        "Backup control-plane alerts for retention lock changes or mass deletions"
+      ],
+      "preventive_controls": [
+        "Maintain offline or WORM-locked backups with multi-party approval for deletion",
+        "Isolate backup management identities from primary corporate directory domains"
+      ],
+      "sigma_rules": [
+        "rules/sigma/file_backup_truncation_and_deletion_anomaly.yml",
+        "rules/sigma/backup_normalized_size_or_retention_anomaly.yml"
+      ],
+      "validation": "Conduct scheduled tabletop and clean-room restore drills verifying immutable backups recover core services within RTO and RPO targets.",
+      "control_mappings": {
+        "nist_800_53": [
+          "CP-9",
+          "CP-10"
+        ],
+        "cmmc_2": [
+          "IR.L2-3.6.1"
+        ],
+        "fedramp_high": [
+          "CP-9",
+          "IR-4"
+        ],
+        "cisa_zero_trust": [
+          "Data",
+          "Device"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1486/",
+        "https://www.cisa.gov/stopransomware"
+      ]
+    },
+    {
+      "id": "DEF-031",
+      "title": "BOLA/IDOR and Cross-Tenant Isolation Failure",
+      "scopes": [
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1190"
+      ],
+      "mechanics": "Missing object-level tenant authorization allows an authenticated caller in one tenant to read or modify records belonging to another tenant. ATT&CK mapping is approximate because ATT&CK does not directly model application object-level authorization flaws.",
+      "detection_telemetry": [
+        "Application authorization denial logs for cross-tenant identifier mismatches",
+        "Database query audit telemetry monitoring tenant-scoped row access"
+      ],
+      "preventive_controls": [
+        "Enforce tenant ID scoping in both service middleware and database row-level security",
+        "Derive tenant context strictly from signed server-side session claims"
+      ],
+      "sigma_rules": [],
+      "validation": "Run automated multi-tenant authorization tests in staging confirming Tenant A tokens cannot read or modify Tenant B object IDs.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-3",
+          "SC-4"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.2"
+        ],
+        "fedramp_high": [
+          "AC-3",
+          "SC-4"
+        ],
+        "cisa_zero_trust": [
+          "Application and Workload",
+          "Data"
+        ]
+      },
+      "references": [
+        "https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/",
+        "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ]
+    },
+    {
+      "id": "DEF-032",
+      "title": "JWT, OIDC, and Federated SSO Configuration Failure",
+      "scopes": [
+        "customer",
+        "network",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1606",
+        "T1550.001"
+      ],
+      "mechanics": "Flawed token signature verification, loose audience or issuer checks, or misconfigured OIDC redirect URIs permit forged or misrouted authentication assertions.",
+      "detection_telemetry": [
+        "Identity gateway logs for invalid JWT signatures, algorithms, or issuer claims",
+        "Audit logs for changes to SSO trust metadata and redirect allowlists"
+      ],
+      "preventive_controls": [
+        "Pin allowed asymmetric signing algorithms and strictly validate iss, aud, and exp claims",
+        "Enforce exact-match OIDC redirect URIs with PKCE and state validation"
+      ],
+      "sigma_rules": [],
+      "validation": "Execute automated auth unit tests verifying tokens with mismatched audience, expired timestamps, or unapproved algorithms are rejected.",
+      "control_mappings": {
+        "nist_800_53": [
+          "IA-2",
+          "IA-8"
+        ],
+        "cmmc_2": [
+          "IA.L2-3.5.1"
+        ],
+        "fedramp_high": [
+          "IA-2",
+          "IA-8"
+        ],
+        "cisa_zero_trust": [
+          "Identity",
+          "Application and Workload"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1606/",
+        "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html"
+      ]
+    },
+    {
+      "id": "DEF-033",
+      "title": "SSRF and Cloud Instance Metadata Service Exposure",
+      "scopes": [
+        "customer",
+        "network"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1552.005",
+        "T1190"
+      ],
+      "mechanics": "Server-side request handlers accepting unvalidated URLs can be steered toward internal services or cloud instance metadata endpoints to retrieve workload tokens. ATT&CK mapping is approximate because ATT&CK lacks a dedicated SSRF technique.",
+      "detection_telemetry": [
+        "Cloud IAM audit logs for workload tokens used outside originating instances",
+        "Application egress proxy logs flagging requests to link-local or RFC1918 ranges"
+      ],
+      "preventive_controls": [
+        "Require IMDSv2 or metadata headers and disable legacy metadata endpoints",
+        "Enforce URL allowlists and egress proxies blocking link-local and private IP ranges"
+      ],
+      "sigma_rules": [],
+      "validation": "Run authorized unit tests against URL-fetching components confirming link-local and private IP destinations are blocked before socket connection.",
+      "control_mappings": {
+        "nist_800_53": [
+          "SC-7",
+          "SI-10"
+        ],
+        "cmmc_2": [
+          "SC.L2-3.13.1"
+        ],
+        "fedramp_high": [
+          "SC-7",
+          "SI-10"
+        ],
+        "cisa_zero_trust": [
+          "Application and Workload",
+          "Network"
+        ]
+      },
+      "references": [
+        "https://owasp.org/Top10/A10_2021-Server-Side_Request_Forgery_%28SSRF%29/",
+        "https://attack.mitre.org/techniques/T1552/"
+      ]
+    },
+    {
+      "id": "DEF-034",
+      "title": "Injection Flaws (SQLi/NoSQLi) and Remote Code Execution Risk",
+      "scopes": [
+        "customer"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1190",
+        "T1059"
+      ],
+      "mechanics": "Untrusted input concatenated into database queries, templates, or OS calls allows unauthorized data extraction or command execution on application servers.",
+      "detection_telemetry": [
+        "WAF and application error telemetry for malformed query syntax anomalies",
+        "Container runtime alerts for unexpected shell processes inside app workloads"
+      ],
+      "preventive_controls": [
+        "Use parameterized queries, strict schema validation, and safe deserialization",
+        "Run application containers as non-root with read-only root filesystems"
+      ],
+      "sigma_rules": [],
+      "validation": "Verify SAST rules, code review gates, and staging integration tests enforce parameterized data access and block shell execution from app workers.",
+      "control_mappings": {
+        "nist_800_53": [
+          "SI-10",
+          "SA-11"
+        ],
+        "cmmc_2": [
+          "SI.L2-3.14.1"
+        ],
+        "fedramp_high": [
+          "SI-10",
+          "SA-11"
+        ],
+        "cisa_zero_trust": [
+          "Application and Workload"
+        ]
+      },
+      "references": [
+        "https://owasp.org/Top10/A03_2021-Injection/",
+        "https://attack.mitre.org/techniques/T1190/"
+      ]
+    },
+    {
+      "id": "DEF-035",
+      "title": "CI/CD Poisoned Build Runners and Dependency Supply Chain Compromise",
+      "scopes": [
+        "customer",
+        "network",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1195.002"
+      ],
+      "mechanics": "Persistent build runners, untrusted pull-request workflows, or unpinned CI actions allow tampered build steps to steal deployment secrets or poison release artifacts.",
+      "detection_telemetry": [
+        "CI/CD audit logs for workflow definition and secret-access changes",
+        "Build runner egress and unexpected post-install process telemetry"
+      ],
+      "preventive_controls": [
+        "Use ephemeral isolated build runners with OIDC short-lived deployment tokens",
+        "Pin third-party CI actions by full commit SHA and require branch protection"
+      ],
+      "sigma_rules": [
+        "rules/sigma/proc_suspicious_package_postinstall_exec.yml"
+      ],
+      "validation": "Audit repository workflow files and runner configurations to confirm ephemeral isolation, commit-SHA pinning, and required maintainer approvals.",
+      "control_mappings": {
+        "nist_800_53": [
+          "SA-10",
+          "SR-3"
+        ],
+        "cmmc_2": [
+          "CM.L2-3.4.3"
+        ],
+        "fedramp_high": [
+          "SA-10",
+          "SR-3"
+        ],
+        "cisa_zero_trust": [
+          "Application and Workload",
+          "Identity"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1195/",
+        "https://owasp.org/www-project-top-10-ci-cd-security-risks/"
+      ]
+    },
+    {
+      "id": "DEF-036",
+      "title": "Subdomain Takeover and Dangling DNS Record Exposure",
+      "scopes": [
+        "customer"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1584.001"
+      ],
+      "mechanics": "DNS CNAME or alias records pointing to decommissioned cloud resources allow external parties to claim the target endpoint and host content under an organization's subdomain. ATT&CK mapping is approximate for DNS lifecycle hygiene.",
+      "detection_telemetry": [
+        "Scheduled DNS zone audits checking unresolved third-party CNAME targets",
+        "Certificate transparency monitoring alerts for unexpected subdomain certificates"
+      ],
+      "preventive_controls": [
+        "Remove DNS records prior to deprovisioning cloud hosting endpoints",
+        "Manage DNS zones via version-controlled infrastructure-as-code with drift checks"
+      ],
+      "sigma_rules": [],
+      "validation": "Run authorized read-only DNS zone inventory checks to confirm every active CNAME or alias resolves to an owned, active resource.",
+      "control_mappings": {
+        "nist_800_53": [
+          "CM-8",
+          "SC-20"
+        ],
+        "cmmc_2": [
+          "CM.L2-3.4.1"
+        ],
+        "fedramp_high": [
+          "CM-8"
+        ],
+        "cisa_zero_trust": [
+          "Network",
+          "Application and Workload"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1584/",
+        "https://owasp.org/www-project-web-security-testing-guide/"
+      ]
+    },
+    {
+      "id": "DEF-037",
+      "title": "Automated API Scraping, Enumeration, and Business Logic Abuse",
+      "scopes": [
+        "customer"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1530",
+        "T1110"
+      ],
+      "mechanics": "High-rate automated clients abuse valid API endpoints to scrape proprietary datasets, enumerate identifiers, or exhaust backend quotas. ATT&CK mapping is approximate for automated API business logic abuse.",
+      "detection_telemetry": [
+        "API gateway rate-limit, pagination-depth, and behavioral anomaly logs",
+        "WAF and bot-management telemetry for automated client patterns"
+      ],
+      "preventive_controls": [
+        "Enforce per-tenant quotas, adaptive rate limits, and cursor-based pagination",
+        "Use opaque non-sequential resource identifiers and bot mitigation controls"
+      ],
+      "sigma_rules": [],
+      "validation": "Verify API gateway rate-limit policies return HTTP 429 during an authorized low-impact staging load check.",
+      "control_mappings": {
+        "nist_800_53": [
+          "SC-5",
+          "AC-3"
+        ],
+        "cmmc_2": [
+          "SC.L2-3.13.1"
+        ],
+        "fedramp_high": [
+          "SC-5"
+        ],
+        "cisa_zero_trust": [
+          "Application and Workload",
+          "Visibility and Analytics"
+        ]
+      },
+      "references": [
+        "https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/",
+        "https://attack.mitre.org/techniques/T1530/"
+      ]
+    },
+    {
+      "id": "DEF-038",
+      "title": "CUI Boundary Leakage and Data Residency Violations",
+      "scopes": [
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1567",
+        "T1537"
+      ],
+      "mechanics": "Controlled Unclassified Information (CUI) leaves accredited system boundaries or replicates into unauthorized regions or commercial SaaS tools.",
+      "detection_telemetry": [
+        "Cloud organization-policy and region-restriction violation logs",
+        "DLP alerts for CUI-marked data crossing boundary egress points"
+      ],
+      "preventive_controls": [
+        "Enforce cloud region constraints and strict network boundary isolation for CUI enclaves",
+        "Apply mandatory CUI marking, encryption, and egress DLP enforcement"
+      ],
+      "sigma_rules": [],
+      "validation": "Review cloud organization policies and enclave network routes to confirm non-US regions and unapproved SaaS egress paths are blocked.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-4",
+          "SC-7"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.3",
+          "SC.L2-3.13.1"
+        ],
+        "fedramp_high": [
+          "AC-4",
+          "SC-7"
+        ],
+        "cisa_zero_trust": [
+          "Data",
+          "Network"
+        ]
+      },
+      "references": [
+        "https://csrc.nist.gov/publications/detail/sp/800-171/rev-2/final",
+        "https://attack.mitre.org/techniques/T1567/"
+      ]
+    },
+    {
+      "id": "DEF-039",
+      "title": "Phishing-Resistant MFA Gaps (FIDO2 and PIV Enforcement)",
+      "scopes": [
+        "usg",
+        "network"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1078",
+        "T1111"
+      ],
+      "mechanics": "Reliance on SMS, voice, or legacy OTP authenticators leaves high-assurance and government-aligned accounts vulnerable to interception and replay.",
+      "detection_telemetry": [
+        "Identity provider authentication-method assurance level logs",
+        "Alerts for MFA policy fallback or enrollment of weak authenticator types"
+      ],
+      "preventive_controls": [
+        "Mandate PIV smartcards or FIDO2 security keys for all interactive and privileged logins",
+        "Disable fallback to SMS, email, or voice one-time passcodes"
+      ],
+      "sigma_rules": [],
+      "validation": "Export IdP user authentication-method posture reports and verify 100 percent of in-scope accounts enforce FIDO2 or PIV.",
+      "control_mappings": {
+        "nist_800_53": [
+          "IA-2"
+        ],
+        "cmmc_2": [
+          "IA.L2-3.5.3"
+        ],
+        "fedramp_high": [
+          "IA-2"
+        ],
+        "cisa_zero_trust": [
+          "Identity"
+        ]
+      },
+      "references": [
+        "https://www.cisa.gov/resources-tools/resources/phishing-resistant-mfa",
+        "https://pages.nist.gov/800-63-3/"
+      ]
+    },
+    {
+      "id": "DEF-040",
+      "title": "Non-FIPS Cryptographic Module Configuration and Weak Transport",
+      "scopes": [
+        "usg",
+        "customer"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1557"
+      ],
+      "mechanics": "Operating cryptographic libraries outside FIPS 140-3 validated modules in approved modes or permitting legacy TLS ciphers undermines high-assurance data protection. ATT&CK mapping is approximate because ATT&CK does not directly model cryptographic validation compliance; guidance covers standard validated modules only.",
+      "detection_telemetry": [
+        "OS and runtime configuration compliance telemetry for FIPS mode status",
+        "TLS handshake and cipher-suite negotiation audit logs"
+      ],
+      "preventive_controls": [
+        "Configure OS, load balancers, and libraries to use FIPS 140-3 validated modules in approved modes",
+        "Disable legacy TLS versions and weak ciphers without writing custom cryptography"
+      ],
+      "sigma_rules": [],
+      "validation": "Inspect host FIPS kernel flags, CMVP certificate references, and authorized TLS endpoint configuration baselines.",
+      "control_mappings": {
+        "nist_800_53": [
+          "SC-8",
+          "SC-13"
+        ],
+        "cmmc_2": [
+          "SC.L2-3.13.11"
+        ],
+        "fedramp_high": [
+          "SC-8",
+          "SC-13"
+        ],
+        "cisa_zero_trust": [
+          "Data",
+          "Network"
+        ]
+      },
+      "references": [
+        "https://csrc.nist.gov/projects/cryptographic-module-validation-program",
+        "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ]
+    },
+    {
+      "id": "DEF-041",
+      "title": "SIEM Audit Integrity and WORM Log Retention Gaps",
+      "scopes": [
+        "usg",
+        "network"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1070",
+        "T1562.008"
+      ],
+      "mechanics": "Mutable log buckets, insufficient retention windows, or missing cryptographic integrity protections undermine forensic readiness and regulatory auditability.",
+      "detection_telemetry": [
+        "Cloud storage retention-lock and SIEM pipeline health alerts",
+        "Audit logs for SIEM role changes or log-sink configuration edits"
+      ],
+      "preventive_controls": [
+        "Enforce WORM retention locks on central log archives in isolated accounts",
+        "Restrict SIEM administrative roles with separation of duties and MFA"
+      ],
+      "sigma_rules": [
+        "rules/sigma/cloud_gcp_iam_and_audit_log_sink_tampering.yml",
+        "rules/sigma/proc_edr_monitoring_termination_and_log_clearing.yml",
+        "rules/sigma/win_event_log_clear_and_monitoring_service_stop.yml"
+      ],
+      "validation": "Verify archive bucket retention locks are active in compliance mode and confirm log delivery continuity from all in-scope tiers.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AU-9",
+          "AU-11"
+        ],
+        "cmmc_2": [
+          "AU.L2-3.3.8"
+        ],
+        "fedramp_high": [
+          "AU-9",
+          "AU-11"
+        ],
+        "cisa_zero_trust": [
+          "Visibility and Analytics"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1070/",
+        "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ]
+    },
+    {
+      "id": "DEF-042",
+      "title": "Software Provenance, SBOM Verification, and SLSA Governance Gaps",
+      "scopes": [
+        "usg",
+        "customer"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1195.002"
+      ],
+      "mechanics": "Deploying software releases without signed provenance attestations or verified SBOMs prevents rapid impact assessment and permits unverified artifacts into production.",
+      "detection_telemetry": [
+        "Deployment admission logs for unsigned or unverified release artifacts",
+        "SBOM ingestion alerts flagging prohibited licenses or vulnerable components"
+      ],
+      "preventive_controls": [
+        "Generate SPDX or CycloneDX SBOMs and SLSA provenance attestations in CI",
+        "Require cryptographic signature verification before production deployment"
+      ],
+      "sigma_rules": [],
+      "validation": "Verify release artifacts include verifiable SLSA provenance and SBOM metadata and confirm deployment gates reject unsigned builds.",
+      "control_mappings": {
+        "nist_800_53": [
+          "SA-10",
+          "SR-4"
+        ],
+        "cmmc_2": [
+          "CM.L2-3.4.8"
+        ],
+        "fedramp_high": [
+          "SA-10",
+          "SR-4"
+        ],
+        "cisa_zero_trust": [
+          "Application and Workload"
+        ]
+      },
+      "references": [
+        "https://slsa.dev/",
+        "https://www.cisa.gov/sbom"
+      ]
+    },
+    {
+      "id": "DEF-043",
+      "title": "Insufficient Network Microsegmentation and Vendor Access Sprawl",
+      "scopes": [
+        "usg",
+        "network"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1199",
+        "T1021"
+      ],
+      "mechanics": "Flat internal networks and standing third-party vendor VPN accounts amplify blast radius if a single workload or supplier credential is compromised.",
+      "detection_telemetry": [
+        "East-west firewall and service-mesh policy violation logs",
+        "Vendor account session duration and off-hours access audit telemetry"
+      ],
+      "preventive_controls": [
+        "Enforce zero-trust microsegmentation with mTLS between sensitive workloads",
+        "Replace standing vendor access with time-bound, ticket-approved JIT sessions"
+      ],
+      "sigma_rules": [],
+      "validation": "Audit east-west network policies and vendor identity inventories to verify default-deny service communication and zero standing vendor admin accounts.",
+      "control_mappings": {
+        "nist_800_53": [
+          "SC-7",
+          "SR-6"
+        ],
+        "cmmc_2": [
+          "SC.L2-3.13.1",
+          "AC.L2-3.1.12"
+        ],
+        "fedramp_high": [
+          "SC-7",
+          "SR-6"
+        ],
+        "cisa_zero_trust": [
+          "Network",
+          "Identity"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1199/",
+        "https://www.cisa.gov/zero-trust-maturity-model"
+      ]
+    },
+    {
+      "id": "DEF-044",
+      "title": "AI Prompt Injection and Unauthorized Tool Data Exfiltration",
+      "scopes": [
+        "usg",
+        "customer",
+        "network"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1059",
+        "T1567"
+      ],
+      "mechanics": "Untrusted text inside retrieved documents or user inputs steers LLM-connected tools into invoking unauthorized actions or leaking sensitive context. ATT&CK mapping is approximate because ATT&CK does not natively model LLM prompt injection.",
+      "detection_telemetry": [
+        "AI gateway and tool-invocation audit logs tracking sensitive parameter flows",
+        "Egress DLP and policy-engine alerts on unapproved tool destinations"
+      ],
+      "preventive_controls": [
+        "Apply least-privilege tool scoping, human approval for sensitive writes, and output filtering",
+        "Enforce strict tenant isolation and egress allowlists on AI tool runtimes"
+      ],
+      "sigma_rules": [],
+      "validation": "Run benign policy-conformance tests in staging confirming untrusted content cannot invoke privileged write or external egress tools without explicit approval.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-3",
+          "SI-10"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.2"
+        ],
+        "fedramp_high": [
+          "AC-3",
+          "SI-10"
+        ],
+        "cisa_zero_trust": [
+          "Application and Workload",
+          "Data"
+        ]
+      },
+      "references": [
+        "https://genai.owasp.org/llm-top-10/",
+        "https://www.nist.gov/itl/ai-risk-management-framework"
+      ]
+    }
+  ]
+}

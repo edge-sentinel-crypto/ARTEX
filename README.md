@@ -47,6 +47,29 @@ justify it, and every autonomous action passes through scope rules, approval gat
 > **Installing ARTEX for the first time?** [INSTALL.md](INSTALL.md) has the three-command Docker
 > setup, the first login with the setup token, and fixes for the most common installation errors.
 
+## Defensive Blue-Team Suite
+
+An opt-in, standard-library Python companion provides read-only GCP audit plans,
+passive local exposure checks, a Network/Customer/USG threat-defense catalog,
+and experimental Sigma detection rules. It runs independently of the autonomous
+agent and never executes discovered hooks, copies share contents, or exports secrets.
+
+```bash
+python3 -m defensive_suite gcp-plan --project example-project --format md
+python3 -m defensive_suite hygiene-scan ./authorized-directory --format json
+python3 -m defensive_suite hygiene-scan --target ./authorized-directory --format json
+python3 -m defensive_suite threats --scope usg --format md
+python3 -m defensive_suite self-check
+python3 -m unittest discover -s tests -p 'test_defensive_suite.py' -v
+```
+
+GCP is dry-run by default. Actual read-only SDK queries require `--execute --authorized`
+and existing least-privilege credentials. Local checks require authorized paths;
+findings are indicators, not proof of compromise. No scan result establishes compliance.
+See [usage, scope and limitations](docs/DEFENSIVE_SUITE.md),
+[the threat-defense matrix](docs/DEFENSIVE_THREAT_MATRIX.md), and
+[Sigma telemetry prerequisites](rules/sigma/README.md).
+
 ## Quick start
 
 ```bash

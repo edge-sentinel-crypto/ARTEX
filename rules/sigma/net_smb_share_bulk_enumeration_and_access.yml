@@ -1,0 +1,63 @@
+{
+  "title": "Unauthorized SMB Share Bulk Enumeration and Sensitive Data Access",
+  "id": "d46e1f95-2b47-4a5c-af78-5e9b2c4d6a08",
+  "status": "experimental",
+  "description": "Detects network share discovery utilities or scripts targeting confidential, payroll, or financial SMB shares across internal hosts.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1135/",
+    "https://attack.mitre.org/techniques/T1039/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.discovery",
+    "attack.collection",
+    "attack.t1135",
+    "attack.t1039"
+  ],
+  "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+  },
+  "detection": {
+    "selection_smb_tools": {
+      "Image|endswith": [
+        "\\net.exe",
+        "\\net1.exe",
+        "\\robocopy.exe",
+        "\\xcopy.exe",
+        "\\powershell.exe",
+        "\\pwsh.exe"
+      ]
+    },
+    "selection_enum_or_copy": {
+      "CommandLine|contains": [
+        " view \\\\",
+        "Get-SmbShare",
+        "Find-DomainShare",
+        "smbclient",
+        "crackmapexec smb",
+        "netexec smb"
+      ]
+    },
+    "selection_sensitive_terms": {
+      "CommandLine|contains": [
+        "payroll",
+        "confidential",
+        "financial",
+        "finance",
+        "hr_docs",
+        ".xlsx"
+      ]
+    },
+    "condition": "(selection_smb_tools and selection_enum_or_copy) or (selection_smb_tools and selection_sensitive_terms)"
+  },
+  "falsepositives": [
+    "Legitimate IT helpdesk or finance automation scripts accessing approved shares (baseline by host and service account)"
+  ],
+  "level": "high",
+  "fields": [
+    "Image",
+    "CommandLine"
+  ]
+}
