@@ -1,0 +1,52 @@
+{
+  "title": "Unapproved Identity Federation Trust, Issuer, or Signing Cert Delta",
+  "id": "8ef1a685-e844-4b49-971a-a5abc43da9ce",
+  "status": "experimental",
+  "description": "Detects modifications to SAML/OIDC identity federation trusts, trusted issuers, token-signing certificates, or cloud role mappings executed without an approved change record.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1484/002/",
+    "https://attack.mitre.org/techniques/T1556/007/",
+    "https://attack.mitre.org/techniques/T1606/002/",
+    "https://attack.mitre.org/techniques/T1078/004/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.defense_evasion",
+    "attack.persistence",
+    "attack.credential_access",
+    "attack.t1484.002",
+    "attack.t1556.007",
+    "attack.t1606.002",
+    "attack.t1078.004"
+  ],
+  "logsource": {
+    "product": "identity_provider",
+    "service": "federation_audit"
+  },
+  "detection": {
+    "selection_trust_delta": {
+      "EventType": [
+        "trust_modified",
+        "issuer_updated",
+        "signing_cert_changed",
+        "role_mapping_modified",
+        "saml_idp_added"
+      ]
+    },
+    "filter_approved": {
+      "ChangeApproved": "true"
+    },
+    "condition": "selection_trust_delta and not filter_approved"
+  },
+  "falsepositives": [
+    "Scheduled identity provider signing-certificate rotations whose change approval metadata failed to enrich"
+  ],
+  "level": "critical",
+  "fields": [
+    "TrustId",
+    "IssuerId",
+    "EventType",
+    "ActorId"
+  ]
+}

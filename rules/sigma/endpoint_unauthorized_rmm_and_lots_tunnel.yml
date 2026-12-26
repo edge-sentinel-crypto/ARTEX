@@ -1,0 +1,60 @@
+{
+  "title": "Unauthorized Signed RMM Binary or Reverse-Tunnel Relay Execution",
+  "id": "9ec0ef14-96ab-4f19-be25-d6131b490669",
+  "status": "experimental",
+  "description": "Detects execution of commonly abused signed Remote Monitoring and Management (RMM) clients or reverse-tunnel utilities when not explicitly authorized by enterprise application policy.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1219/",
+    "https://attack.mitre.org/techniques/T1102/",
+    "https://attack.mitre.org/techniques/T1021/001/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.command_and_control",
+    "attack.lateral_movement",
+    "attack.t1219",
+    "attack.t1102",
+    "attack.t1021.001"
+  ],
+  "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+  },
+  "detection": {
+    "selection_rmm_or_tunnel": {
+      "Image|endswith": [
+        "\\anydesk.exe",
+        "\\screenconnect.client.exe",
+        "\\teamviewer.exe",
+        "\\rustdesk.exe",
+        "\\cloudflared.exe",
+        "\\ngrok.exe",
+        "\\chisel.exe"
+      ]
+    },
+    "selection_tunnel_args": {
+      "CommandLine|contains": [
+        "tunnel --url",
+        "trycloudflare.com",
+        "ngrok.io",
+        "screenconnect.com",
+        "relay.anydesk.com"
+      ]
+    },
+    "filter_approved": {
+      "ApprovedSoftwarePolicy": "allowed"
+    },
+    "condition": "(selection_rmm_or_tunnel or selection_tunnel_args) and not filter_approved"
+  },
+  "falsepositives": [
+    "Organization-sanctioned IT support tools when the approved software policy enrichment field is absent"
+  ],
+  "level": "high",
+  "fields": [
+    "Image",
+    "CommandLine",
+    "ParentImage",
+    "ApprovedSoftwarePolicy"
+  ]
+}

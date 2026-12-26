@@ -5,8 +5,14 @@ import os
 from pathlib import Path
 from typing import Sequence
 
+from . import chain_catalog as chains_mod
+from . import threat_catalog as catalog
+
 DENYLIST_ENV_VAR = "DEFENSIVE_SUITE_DENYLIST"
 README_SECTION_HEADER = "## Defensive Blue-Team Suite"
+SUPERSEDED_SIGMA_ATTACK_TAGS = frozenset(
+    "attack." + tech.lower() for tech in catalog.SUPERSEDED_MITRE_IDS
+)
 
 
 def load_denylist(
@@ -114,4 +120,34 @@ def scan_owned_files(
         "denylist_terms": len(terms),
         "passed": not errors,
         "issues": errors,
+    }
+
+
+def validate_suite(
+    root: Path = catalog.ROOT,
+    denylist_file: str | Path | None = None,
+    denylist: Sequence[str] | None = None,
+) -> dict:
+    """Validate both v2 catalogs, all Sigma YAML rules, and release hygiene."""
+    ttp_path = root / "defensive_suite/catalog/defensive_ttp_matrix.json"
+    chains_path = root / "defensive_suite/catalog/multistep_attack_chains.json"
+    ttp_data = catalog.load_catalog(ttp_path)
+    chains_data = chains_mod.load_chains(chains_path)
+
+    errors = (
+        catalog.validate_catalog(ttp_data, root=root)
+        + chains_mod.validate_chains(chains_data, threat_catalog=ttp_data, root=root)
+        + catalog.validate_rules(root=root)
+    )
+    guard = scan_owned_files(root, denylist_file=denylist_file, denylist=denylist)
+    return {
+        "passed": not errors and guard["passed"],
+        "schema_version": ttp_data.get("schema_version"),
+        "taxonomy_version": ttp_data.get("taxonomy_version"),
+        "catalog_entries": len(ttp_data.get("threats", [])),
+        "attack_chains": len(chains_data.get("chains", [])),
+        "sigma_rules": len(list((root / "rules/sigma").glob("*.yml"))),
+        "errors": errors,
+        "release_hygiene": guard,
+        "limits": "Structural/hygiene self-check only. Not a live cloud audit, SIEM integration test, or compliance certification.",
     }

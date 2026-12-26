@@ -4,15 +4,15 @@
   "status": "experimental",
   "description": "Detects commands attempting to stop or disable EDR, auditd, or logging services, or clear/truncate system audit and event logs.",
   "references": [
-    "https://attack.mitre.org/techniques/T1562/001/",
-    "https://attack.mitre.org/techniques/T1070/002/"
+    "https://attack.mitre.org/techniques/T1685/",
+    "https://attack.mitre.org/techniques/T1685/006/"
   ],
   "author": "ARTEX Defensive Suite Contributors",
   "date": "2026-12-25",
   "tags": [
     "attack.defense_evasion",
-    "attack.t1562.001",
-    "attack.t1070.002"
+    "attack.t1685",
+    "attack.t1685.006"
   ],
   "logsource": {
     "category": "process_creation",

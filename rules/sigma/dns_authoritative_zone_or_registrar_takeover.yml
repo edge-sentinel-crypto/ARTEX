@@ -1,0 +1,50 @@
+{
+  "title": "Authoritative DNS Zone, Registrar Lock, or Email Auth Record Change",
+  "id": "17894bd4-efa8-45e0-9b07-f1fe956618dc",
+  "status": "experimental",
+  "description": "Detects unapproved modifications to authoritative nameservers, registrar transfer locks, MX/SPF/DMARC/CAA records, or newly detected dangling CNAME targets that enable domain hijacking or mail interception.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1584/001/",
+    "https://attack.mitre.org/techniques/T1584/002/",
+    "https://attack.mitre.org/techniques/T1557/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.resource_development",
+    "attack.credential_access",
+    "attack.t1584.001",
+    "attack.t1584.002",
+    "attack.t1557"
+  ],
+  "logsource": {
+    "product": "dns_registrar",
+    "service": "authoritative_dns_audit"
+  },
+  "detection": {
+    "selection_zone_change": {
+      "EventType": [
+        "nameserver_changed",
+        "registrar_lock_disabled",
+        "mx_record_modified",
+        "spf_dmarc_txt_modified",
+        "caa_record_removed",
+        "dangling_cname_detected"
+      ]
+    },
+    "filter_approved": {
+      "ChangeTicketVerified": "true"
+    },
+    "condition": "selection_zone_change and not filter_approved"
+  },
+  "falsepositives": [
+    "Planned DNS provider migrations or email-routing updates executed through IaC with verified change tickets"
+  ],
+  "level": "high",
+  "fields": [
+    "Domain",
+    "RecordType",
+    "EventType",
+    "ActorId"
+  ]
+}

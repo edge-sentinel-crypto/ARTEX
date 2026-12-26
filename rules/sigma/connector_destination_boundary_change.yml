@@ -1,0 +1,52 @@
+{
+  "title": "SaaS Integration Connector Destination or Webhook Boundary Change",
+  "id": "15d06e93-e8ef-4273-abe4-43054b92814d",
+  "status": "experimental",
+  "description": "Detects modifications to an existing SaaS connector webhook URL, forwarding destination, or linked external workspace outside an approved change record. Correlate with downstream server-to-server delivery logs.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1671/",
+    "https://attack.mitre.org/techniques/T1213/",
+    "https://attack.mitre.org/techniques/T1567/004/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.collection",
+    "attack.exfiltration",
+    "attack.t1671",
+    "attack.t1213",
+    "attack.t1567.004"
+  ],
+  "logsource": {
+    "product": "saas_integration",
+    "service": "connector_audit"
+  },
+  "detection": {
+    "selection_change": {
+      "EventType": [
+        "destination_changed",
+        "webhook_target_updated",
+        "linked_workspace_changed"
+      ]
+    },
+    "selection_unapproved": {
+      "DestinationTrustState": [
+        "unapproved_external",
+        "foreign_tenant",
+        "unverified_webhook"
+      ],
+      "ChangeApproved": "false"
+    },
+    "condition": "selection_change and selection_unapproved"
+  },
+  "falsepositives": [
+    "Legitimate SaaS integration endpoint migrations executed before updating the destination allowlist"
+  ],
+  "level": "high",
+  "fields": [
+    "IntegrationId",
+    "ActorId",
+    "DestinationFingerprint",
+    "DestinationTrustState"
+  ]
+}

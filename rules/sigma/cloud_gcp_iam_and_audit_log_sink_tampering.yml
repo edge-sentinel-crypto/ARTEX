@@ -4,7 +4,7 @@
   "status": "experimental",
   "description": "Detects GCP Cloud Audit Log events indicating project IAM policy changes, service account key creation, or deletion/modification of Cloud Logging sinks and exclusions. Uses raw Cloud Audit Logs protoPayload.methodName; map to your SIEM schema.",
   "references": [
-    "https://attack.mitre.org/techniques/T1562/008/",
+    "https://attack.mitre.org/techniques/T1685/002/",
     "https://attack.mitre.org/techniques/T1098/"
   ],
   "author": "ARTEX Defensive Suite Contributors",
@@ -12,7 +12,7 @@
   "tags": [
     "attack.defense_evasion",
     "attack.persistence",
-    "attack.t1562.008",
+    "attack.t1685.002",
     "attack.t1098"
   ],
   "logsource": {

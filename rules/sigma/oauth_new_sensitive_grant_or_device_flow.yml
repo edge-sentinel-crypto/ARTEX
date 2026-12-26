@@ -1,0 +1,56 @@
+{
+  "title": "Unapproved OAuth Device-Code Grant or High-Scope Delegated Consent",
+  "id": "a6c9e629-ec29-4d00-9cb9-656fa20cfdf2",
+  "status": "experimental",
+  "description": "Detects successful OAuth device authorization grants or high-scope delegated application consents (mail, files, directory, or offline_access) for unapproved client applications.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1671/",
+    "https://attack.mitre.org/techniques/T1550/001/",
+    "https://attack.mitre.org/techniques/T1213/",
+    "https://attack.mitre.org/techniques/T1528/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.credential_access",
+    "attack.collection",
+    "attack.lateral_movement",
+    "attack.t1671",
+    "attack.t1550.001",
+    "attack.t1213",
+    "attack.t1528"
+  ],
+  "logsource": {
+    "product": "identity_provider",
+    "service": "oauth_audit"
+  },
+  "detection": {
+    "selection_device_flow": {
+      "EventType": "device_code_grant",
+      "Outcome": "success"
+    },
+    "selection_sensitive_consent": {
+      "EventType": "delegated_consent_grant",
+      "Scopes|contains": [
+        "Mail.Read",
+        "Files.Read.All",
+        "Directory.Read.All",
+        "offline_access"
+      ]
+    },
+    "filter_approved_client": {
+      "ClientApproved": "true"
+    },
+    "condition": "(selection_device_flow or selection_sensitive_consent) and not filter_approved_client"
+  },
+  "falsepositives": [
+    "Newly evaluated enterprise SaaS integrations awaiting inclusion in the approved OAuth client registry"
+  ],
+  "level": "high",
+  "fields": [
+    "SubjectId",
+    "ClientId",
+    "EventType",
+    "Scopes"
+  ]
+}

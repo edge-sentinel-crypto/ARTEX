@@ -1,0 +1,54 @@
+{
+  "title": "Edge Proxy or Shared Cache Private Response Tenant Owner Mismatch",
+  "id": "c06dad72-5b8f-4cd3-b3e5-d6633e78a962",
+  "status": "experimental",
+  "description": "Detects private or tenant-scoped HTTP responses served across mismatched tenant contexts, cache tenant-key collisions, or edge-to-origin HTTP framing desynchronization events.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1530/",
+    "https://attack.mitre.org/techniques/T1539/",
+    "https://attack.mitre.org/techniques/T1550/001/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.initial_access",
+    "attack.collection",
+    "attack.credential_access",
+    "attack.t1190",
+    "attack.t1530",
+    "attack.t1539",
+    "attack.t1550.001"
+  ],
+  "logsource": {
+    "product": "edge_proxy",
+    "service": "response_owner_audit"
+  },
+  "detection": {
+    "selection_mismatch": {
+      "EventType": [
+        "response_owner_mismatch",
+        "cache_tenant_key_collision",
+        "http_framing_desync"
+      ],
+      "CacheScope": [
+        "private",
+        "tenant_scoped"
+      ]
+    },
+    "selection_served": {
+      "Outcome": "success"
+    },
+    "condition": "selection_mismatch and selection_served"
+  },
+  "falsepositives": [
+    "Misclassified public static assets temporarily tagged with a private cache scope label"
+  ],
+  "level": "critical",
+  "fields": [
+    "EdgeRequestId",
+    "RequestTenantId",
+    "ResponseOwnerTenantId",
+    "CacheScope"
+  ]
+}

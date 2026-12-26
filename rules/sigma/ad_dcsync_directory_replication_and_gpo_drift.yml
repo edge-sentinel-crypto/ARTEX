@@ -1,0 +1,59 @@
+{
+  "title": "Active Directory Replication Privilege Misuse (DCSync) or GPO Drift",
+  "id": "85629cac-b286-4a97-90a0-c761080faa02",
+  "status": "experimental",
+  "description": "Detects non-domain-controller directory replication requests (Windows Event ID 4662 for DS-Replication-Get-Changes GUIDs) and sensitive Group Policy or domain object modifications (Event IDs 5136, 5137, 5141). Tune machine-account exclusions against an explicit domain controller inventory.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1003/006/",
+    "https://attack.mitre.org/techniques/T1484/001/",
+    "https://attack.mitre.org/techniques/T1558/003/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.credential_access",
+    "attack.defense_evasion",
+    "attack.privilege_escalation",
+    "attack.t1003.006",
+    "attack.t1484.001",
+    "attack.t1558.003"
+  ],
+  "logsource": {
+    "product": "windows",
+    "service": "security"
+  },
+  "detection": {
+    "selection_dcsync": {
+      "EventID": 4662,
+      "Properties|contains": [
+        "1131f6aa-9c07-11d1-f79f-00c04fc2dcd2",
+        "1131f6ad-9c07-11d1-f79f-00c04fc2dcd2",
+        "89e95b76-444d-4c62-991a-0facbeda640c"
+      ]
+    },
+    "filter_dc_accounts": {
+      "SubjectUserName|endswith": "$"
+    },
+    "selection_gpo_or_acl": {
+      "EventID": [
+        5136,
+        5137,
+        5141
+      ],
+      "ObjectClass": [
+        "groupPolicyContainer",
+        "domainDNS"
+      ]
+    },
+    "condition": "(selection_dcsync and not filter_dc_accounts) or selection_gpo_or_acl"
+  },
+  "falsepositives": [
+    "Authorized directory synchronization service accounts (such as Entra Connect) and approved GPO change tickets"
+  ],
+  "level": "critical",
+  "fields": [
+    "SubjectUserName",
+    "ObjectClass",
+    "Properties"
+  ]
+}

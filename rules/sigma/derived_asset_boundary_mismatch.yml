@@ -1,0 +1,54 @@
+{
+  "title": "Derived CUI or Restricted Asset Marking Loss or Enclave Boundary Violation",
+  "id": "78e68e3e-04ab-4e68-9f91-6f7d14661ec9",
+  "status": "experimental",
+  "description": "Detects derivative artifacts (search indexes, previews, telemetry traces, or support bundles) generated from CUI or restricted sources that lose inherited classification markings or replicate outside an authorized enclave boundary.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1537/",
+    "https://attack.mitre.org/techniques/T1567/",
+    "https://attack.mitre.org/techniques/T1552/001/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.exfiltration",
+    "attack.collection",
+    "attack.t1537",
+    "attack.t1567",
+    "attack.t1552.001"
+  ],
+  "logsource": {
+    "product": "data_governance",
+    "service": "lineage_and_boundary_audit"
+  },
+  "detection": {
+    "selection_marked_source": {
+      "SourceMarking": [
+        "CUI",
+        "CUI//SP-CTI",
+        "RESTRICTED"
+      ]
+    },
+    "selection_boundary_or_label_loss": {
+      "EventType": [
+        "derivative_marking_dropped",
+        "boundary_egress_violation",
+        "unaccredited_observability_ingest"
+      ]
+    },
+    "filter_declassified": {
+      "DeclassificationApproved": "true"
+    },
+    "condition": "selection_marked_source and selection_boundary_or_label_loss and not filter_declassified"
+  },
+  "falsepositives": [
+    "Formally declassified or redacted exports bearing a verified release authorization record"
+  ],
+  "level": "critical",
+  "fields": [
+    "SourceAssetId",
+    "DerivativeAssetId",
+    "SourceMarking",
+    "DestinationBoundary"
+  ]
+}

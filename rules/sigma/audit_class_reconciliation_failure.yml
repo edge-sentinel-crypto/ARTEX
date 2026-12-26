@@ -1,0 +1,55 @@
+{
+  "title": "Selective Telemetry-Class Drop Despite Healthy Collector Heartbeat",
+  "id": "ab8916f6-900e-46e7-9674-8cc5684fe95a",
+  "status": "experimental",
+  "description": "Detects reconciliation discrepancies where independent source counters show non-zero protected security events while central SIEM or immutable archive receipts drop that event class or strip mandatory schema fields even though collector heartbeats remain healthy.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1685/",
+    "https://attack.mitre.org/techniques/T1685/002/",
+    "https://attack.mitre.org/techniques/T1565/002/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.defense_evasion",
+    "attack.impact",
+    "attack.t1685",
+    "attack.t1685.002",
+    "attack.t1565.002"
+  ],
+  "logsource": {
+    "product": "siem_pipeline",
+    "service": "telemetry_reconciliation"
+  },
+  "detection": {
+    "selection_reconciliation_gap": {
+      "EventType": [
+        "class_reconciliation_gap",
+        "schema_field_drop",
+        "selective_filter_drop"
+      ],
+      "HeartbeatHealthy": "true"
+    },
+    "selection_protected_class": {
+      "EventClass": [
+        "iam_admin",
+        "kms_audit",
+        "idp_federation",
+        "auth_audit",
+        "k8s_audit",
+        "edr_tamper"
+      ]
+    },
+    "condition": "selection_reconciliation_gap and selection_protected_class"
+  },
+  "falsepositives": [
+    "Planned SIEM parser schema migrations where reconciliation baselines have not yet been updated"
+  ],
+  "level": "critical",
+  "fields": [
+    "SourceId",
+    "EventClass",
+    "IntervalId",
+    "HeartbeatHealthy"
+  ]
+}

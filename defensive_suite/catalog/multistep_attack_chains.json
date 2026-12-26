@@ -1,0 +1,1160 @@
+{
+  "schema_version": 2,
+  "taxonomy_version": "Enterprise ATT&CK 20.2",
+  "updated": "2026-12-25",
+  "mapping_note": "Multi-step attack chains model defensive event sequences crossing trust boundaries (Identity, Endpoint, Edge, Virtualization, CI/CD, Cloud, SaaS, Data, and AI planes). Chains are defensive detection and hardening models, not observed incidents or offensive procedures. MITRE ATT&CK IDs follow Enterprise ATT&CK 20.2; approximate behavioral alignments are supplemented by explicit architectural controls and SIEM/correlator joins.",
+  "chains": [
+    {
+      "id": "CHAIN-001",
+      "title": "Helpdesk and MFA Recovery Bypass to Durable Account Access",
+      "priority": "P0",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-008",
+        "DEF-023",
+        "DEF-039",
+        "DEF-049"
+      ],
+      "mitre_attack": [
+        "T1684.001",
+        "T1556.006",
+        "T1098.005",
+        "T1078.004"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "helpdesk_recovery",
+          "signal": "IT helpdesk MFA reset, Temporary Access Pass issuance, or recovery ticket recorded without independent verification.",
+          "evidence_source": "itsm_recovery"
+        },
+        {
+          "stage": 2,
+          "plane": "identity_provider",
+          "signal": "Strong factor is reset, recovery exception is granted, and a new authenticator or device is enrolled.",
+          "evidence_source": "idp_audit"
+        },
+        {
+          "stage": 3,
+          "plane": "application_and_cloud",
+          "signal": "Account opens sensitive applications, password vaults, or IAM administration before independent re-verification.",
+          "evidence_source": "app_access"
+        }
+      ],
+      "join_keys": [
+        "tenant_id",
+        "subject_id",
+        "ticket_id",
+        "device_id",
+        "session_id"
+      ],
+      "why_single_layer_misses": "Phishing-resistant FIDO2/PIV protects normal authentication flows, not human-mediated account recovery and enrollment workflows. The subsequent sign-in satisfies MFA while EDR sees no malware on any managed endpoint.",
+      "sigma_rules": [
+        "rules/sigma/idp_helpdesk_mfa_reset_to_privileged_persistence.yml"
+      ],
+      "hardening_controls": [
+        "Require independent live visual verification plus out-of-band manager dual approval for MFA resets",
+        "Invalidate active sessions, notify prior verified contact channels, and enforce temporary action limits after recovery",
+        "Prohibit SMS, voice, or self-service recovery overrides for privileged and administrative accounts"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 IA-2, IA-5, AC-6",
+        "CMMC 2.0 IA.L2-3.5.3",
+        "FedRAMP High IA-2, AC-6",
+        "CISA Zero Trust Identity"
+      ]
+    },
+    {
+      "id": "CHAIN-002",
+      "title": "Federation Trust Modification and Golden SAML Persistence Surviving User Remediation",
+      "priority": "P0",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-003",
+        "DEF-008",
+        "DEF-032"
+      ],
+      "mitre_attack": [
+        "T1484.002",
+        "T1556.007",
+        "T1098.003",
+        "T1606.002",
+        "T1078.004"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "identity_federation",
+          "signal": "Directory or federation administrator modifies an identity trust, token-signing certificate, issuer, or role mapping.",
+          "evidence_source": "idp_federation"
+        },
+        {
+          "stage": 2,
+          "plane": "cloud_iam",
+          "signal": "Relying party accepts a federated session under the changed trust and provisions an elevated cloud role or durable app identity.",
+          "evidence_source": "cloud_iam"
+        },
+        {
+          "stage": 3,
+          "plane": "identity_lifecycle",
+          "signal": "Derived cloud role or federated identity continues authenticating after the originating user account is suspended.",
+          "evidence_source": "idp_lifecycle"
+        }
+      ],
+      "join_keys": [
+        "tenant_id",
+        "issuer_id",
+        "trust_id",
+        "subject_id",
+        "derived_principal_id"
+      ],
+      "why_single_layer_misses": "Assertion signature validation succeeds against an unauthorized trust configuration or exported signing key. Suspending or resetting the human user does not revoke downstream federated assertions or newly created cloud roles.",
+      "sigma_rules": [
+        "rules/sigma/federation_unapproved_trust_delta.yml"
+      ],
+      "hardening_controls": [
+        "Separate federation metadata administration from cloud IAM role administration with out-of-band change review",
+        "Store federation token-signing keys in FIPS 140-3 validated HSMs and pin approved issuer-to-role mappings",
+        "Enumerate and revoke derived cloud roles and app credentials whenever an originating admin is contained"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 IA-8, AC-5, SC-12",
+        "CMMC 2.0 IA.L2-3.5.1, AC.L2-3.1.4",
+        "FedRAMP High IA-8, AC-6",
+        "CISA Zero Trust Identity"
+      ]
+    },
+    {
+      "id": "CHAIN-003",
+      "title": "OAuth Device-Code or Delegated Consent Grant to Silent Independent SaaS Drain",
+      "priority": "P0",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-007",
+        "DEF-008",
+        "DEF-010",
+        "DEF-032",
+        "DEF-045"
+      ],
+      "mitre_attack": [
+        "T1671",
+        "T1550.001",
+        "T1213",
+        "T1528"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "identity_oauth",
+          "signal": "OAuth device authorization flow succeeds or a new high-scope external delegated consent grant is recorded.",
+          "evidence_source": "idp_oauth"
+        },
+        {
+          "stage": 2,
+          "plane": "saas_api",
+          "signal": "Consented client reads mailboxes, drives, or repositories outside the user's normal client set and ASN.",
+          "evidence_source": "saas_api_access"
+        },
+        {
+          "stage": 3,
+          "plane": "saas_api",
+          "signal": "Non-interactive token refresh and collection continue independently without another interactive sign-in.",
+          "evidence_source": "saas_api_access"
+        }
+      ],
+      "join_keys": [
+        "tenant_id",
+        "subject_id",
+        "client_id",
+        "grant_id",
+        "asn"
+      ],
+      "why_single_layer_misses": "Authentication occurs on the legitimate IdP domain and satisfies FIDO2/PIV. No browser cookie store is read on disk, and non-interactive API polling under a valid OAuth grant bypasses interactive login anomaly rules.",
+      "sigma_rules": [
+        "rules/sigma/oauth_new_sensitive_grant_or_device_flow.yml"
+      ],
+      "hardening_controls": [
+        "Block OAuth Device Code flows globally except for explicitly exempted managed devices",
+        "Disable end-user OAuth consent and require admin-reviewed publisher verification with minimal scope ceilings",
+        "Enforce token binding, Continuous Access Evaluation, and automated revocation of dormant grants"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 AC-3, IA-2, SC-23",
+        "CMMC 2.0 AC.L2-3.1.2, IA.L2-3.5.3",
+        "FedRAMP High AC-3, IA-2",
+        "CISA Zero Trust Identity, Application and Workload"
+      ]
+    },
+    {
+      "id": "CHAIN-004",
+      "title": "Connected SaaS-to-SaaS Integration Webhook Destination Pivot",
+      "priority": "P0",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-009",
+        "DEF-028",
+        "DEF-038",
+        "DEF-057"
+      ],
+      "mitre_attack": [
+        "T1671",
+        "T1213",
+        "T1567.004"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "saas_integration",
+          "signal": "An approved SaaS connector owner, linked workspace, or webhook forwarding target changes.",
+          "evidence_source": "connector_audit"
+        },
+        {
+          "stage": 2,
+          "plane": "saas_data",
+          "signal": "The connector service identity reads sensitive or marked records from the source workspace.",
+          "evidence_source": "connector_audit"
+        },
+        {
+          "stage": 3,
+          "plane": "webhook_delivery",
+          "signal": "Server-to-server webhook delivery succeeds to an unapproved external destination or foreign tenant.",
+          "evidence_source": "delivery_log"
+        }
+      ],
+      "join_keys": [
+        "tenant_id",
+        "integration_id",
+        "workflow_run_id",
+        "destination_fingerprint"
+      ],
+      "why_single_layer_misses": "Both SaaS platforms can remain on corporate allowlists and no new OAuth grant is created. Server-to-server webhook delivery never traverses endpoint proxies or corporate egress DNS.",
+      "sigma_rules": [
+        "rules/sigma/connector_destination_boundary_change.yml"
+      ],
+      "hardening_controls": [
+        "Require reauthorization and ownership verification whenever connector destinations or targets change",
+        "Propagate data classification labels through intermediate connectors and deny unapproved external webhook deliveries",
+        "Log destination fingerprints and delivery status without retaining webhook secrets in central telemetry"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 AC-4, SC-7",
+        "CMMC 2.0 AC.L2-3.1.3, SC.L2-3.13.1",
+        "FedRAMP High AC-4, SC-7",
+        "CISA Zero Trust Data, Application and Workload"
+      ]
+    },
+    {
+      "id": "CHAIN-005",
+      "title": "AD CS Certificate Enrollment Abuse (ESC1-ESC8) and Shadow Credentials Alternate Login Path",
+      "priority": "P0",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-024",
+        "DEF-027",
+        "DEF-039",
+        "DEF-046"
+      ],
+      "mitre_attack": [
+        "T1649",
+        "T1098",
+        "T1558",
+        "T1078.002"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "active_directory_pki",
+          "signal": "AD CS certificate template policy, PKI ACL, or msDS-KeyCredentialLink deviates from baseline.",
+          "evidence_source": "ad_directory_audit"
+        },
+        {
+          "stage": 2,
+          "plane": "certificate_authority",
+          "signal": "Authentication certificate is issued with mismatched SAN/UPN or unapproved key credential is bound to a Tier-0 account.",
+          "evidence_source": "adcs_ca_audit"
+        },
+        {
+          "stage": 3,
+          "plane": "kerberos_auth",
+          "signal": "PKINIT certificate or key-backed Kerberos TGT succeeds and persists across subsequent password resets.",
+          "evidence_source": "dc_kerberos_audit"
+        }
+      ],
+      "join_keys": [
+        "domain",
+        "account_object_id",
+        "ca_request_id",
+        "cert_serial",
+        "issuer"
+      ],
+      "why_single_layer_misses": "Kerberoasting and LSASS monitors do not inspect PKI template authorization or directory key bindings. Shadow credentials occur without any CA issuance event, and certificate authentications survive account password resets.",
+      "sigma_rules": [
+        "rules/sigma/directory_unapproved_key_or_enrollment_change.yml"
+      ],
+      "hardening_controls": [
+        "Audit AD CS templates against ESC1 through ESC8: disable enrollee-supplied SAN on auth templates and enforce EPA/HTTPS on web enrollment",
+        "Enforce strong certificate-to-account mapping and restrict write access to msDS-KeyCredentialLink",
+        "Include certificate revocation and key-credential cleanup in every privileged incident containment playbook"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 IA-5, PKI/SC-17, AC-6",
+        "CMMC 2.0 IA.L2-3.5.10, AC.L2-3.1.5",
+        "FedRAMP High IA-5, SC-17",
+        "CISA Zero Trust Identity"
+      ]
+    },
+    {
+      "id": "CHAIN-006",
+      "title": "Edge VPN, Firewall, and SOHO Appliance Living-off-the-Edge (LotE) Persistence",
+      "priority": "P0",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-019",
+        "DEF-020",
+        "DEF-022",
+        "DEF-025",
+        "DEF-043"
+      ],
+      "mitre_attack": [
+        "T1133",
+        "T1556.004",
+        "T1090.002",
+        "T1021"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "network_edge",
+          "signal": "Edge VPN, firewall, or appliance config, local admin, or vendor integrity state changes outside maintenance.",
+          "evidence_source": "edge_appliance_audit"
+        },
+        {
+          "stage": 2,
+          "plane": "remote_access",
+          "signal": "Remote administrative or VPN session authenticates without expected managed-device attestation or from unapproved egress.",
+          "evidence_source": "vpn_aaa_audit"
+        },
+        {
+          "stage": 3,
+          "plane": "internal_network",
+          "signal": "New internal management peer relationship recurs across session renewals or after vendor access expiry.",
+          "evidence_source": "netflow_and_bastion"
+        }
+      ],
+      "join_keys": [
+        "appliance_id",
+        "session_id",
+        "assigned_ip",
+        "subject_id",
+        "target_host"
+      ],
+      "why_single_layer_misses": "Proprietary edge appliances and unmanaged SOHO routers cannot run endpoint EDR. Internal firewalls trust authenticated sessions emerging from the VPN concentrator, while low-frequency admin flows evade volume baselines.",
+      "sigma_rules": [
+        "rules/sigma/edge_unattested_admin_session.yml"
+      ],
+      "hardening_controls": [
+        "Migrate legacy perimeter VPNs to device-attested ZTNA brokers and enforce strict outbound egress deny rules on edge appliances",
+        "Maintain independent out-of-band configuration snapshots, signed image verification, and external passive network taps",
+        "Isolate appliance administration on dedicated management networks with expiring vendor entitlements"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 AC-17, SC-7, SI-7",
+        "CMMC 2.0 AC.L2-3.1.12, SC.L2-3.13.1",
+        "FedRAMP High AC-17, SC-7, SI-7",
+        "CISA Zero Trust Network, Device"
+      ]
+    },
+    {
+      "id": "CHAIN-007",
+      "title": "Hypervisor (ESXi/vCenter), BMC, and UEFI Below-OS Pivot",
+      "priority": "P0",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-019",
+        "DEF-026",
+        "DEF-030",
+        "DEF-060",
+        "DEF-061"
+      ],
+      "mitre_attack": [
+        "T1078",
+        "T1675",
+        "T1542.001",
+        "T1542.002",
+        "T1486"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "virtualization_oob",
+          "signal": "Unapproved hypervisor admin session, ESXi SSH/Shell enablement, or BMC/Redfish console login occurs.",
+          "evidence_source": "hypervisor_and_bmc_audit"
+        },
+        {
+          "stage": 2,
+          "plane": "host_firmware_and_datastore",
+          "signal": "Unsigned VIB, BMC virtual media mount, firmware change, or off-schedule datastore VMDK export executes.",
+          "evidence_source": "hypervisor_and_bmc_audit"
+        },
+        {
+          "stage": 3,
+          "plane": "below_os_impact",
+          "signal": "Measured boot attestation diverges or guest VM disks are extracted/encrypted beneath guest EDR visibility.",
+          "evidence_source": "platform_attestation"
+        }
+      ],
+      "join_keys": [
+        "hardware_serial",
+        "host_uuid",
+        "vm_uuid",
+        "bmc_id",
+        "change_record_id"
+      ],
+      "why_single_layer_misses": "Guest OS EDR agents, Windows Security logs, and in-guest ransomware monitors cannot observe datastore-level VMDK reads, ESXi shell commands, or BMC/UEFI modifications. Rebuilding guest VMs does not remove host or firmware drift.",
+      "sigma_rules": [
+        "rules/sigma/virtualization_unapproved_management_change.yml"
+      ],
+      "hardening_controls": [
+        "Isolate vCenter, ESXi, and BMC/iDRAC/iLO management networks from corporate Active Directory with dedicated FIDO2 identities",
+        "Disable ESXi SSH/Shell by default, enforce execInstalledOnly, UEFI Secure Boot, and TPM 2.0 measured boot attestation",
+        "Physically or logically segregate immutable backup storage networks from hypervisor management hosts"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 SI-7, CM-7, AC-6",
+        "CMMC 2.0 CM.L2-3.4.6, SI.L2-3.14.6",
+        "FedRAMP High SI-7, CP-9",
+        "CISA Zero Trust Device, Network"
+      ]
+    },
+    {
+      "id": "CHAIN-008",
+      "title": "Validly Signed CI/CD Release from Wrong Workflow via Over-Broad OIDC Trust",
+      "priority": "P0",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-004",
+        "DEF-006",
+        "DEF-013",
+        "DEF-035",
+        "DEF-042"
+      ],
+      "mitre_attack": [
+        "T1677",
+        "T1195.002",
+        "T1550.001",
+        "T1078.004"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "cicd_pipeline",
+          "signal": "Workflow definition, reusable action reference, or PR-triggered job runs outside the approved protected release path.",
+          "evidence_source": "cicd_audit"
+        },
+        {
+          "stage": 2,
+          "plane": "cloud_oidc_sts",
+          "signal": "Workload identity federation issues a production deployment or signing role token to a non-protected branch or workflow.",
+          "evidence_source": "cloud_sts_audit"
+        },
+        {
+          "stage": 3,
+          "plane": "release_admission",
+          "signal": "Production admission deploys a validly signed artifact digest whose builder provenance mismatches approved release policy.",
+          "evidence_source": "admission_audit"
+        }
+      ],
+      "join_keys": [
+        "repo_id",
+        "workflow_ref",
+        "run_id",
+        "oidc_sub",
+        "artifact_digest"
+      ],
+      "why_single_layer_misses": "Secret scanners see zero static keys, runners are ephemeral, and signature verification passes because the genuine signing pipeline signed the artifact. Only binding release identity to the exact approved workflow, branch, and environment exposes the violation.",
+      "sigma_rules": [
+        "rules/sigma/release_unapproved_builder_identity.yml"
+      ],
+      "hardening_controls": [
+        "Pin cloud OIDC trust policies to exact repository, protected ref, workflow file, and reviewer-gated environment claims",
+        "Pin third-party CI actions by immutable commit SHA and isolate PR build caches from release-signing runners",
+        "Enforce admission policy verifying exact expected builder identity, source revision, and artifact digest"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 SA-10, SR-3, SR-4",
+        "CMMC 2.0 CM.L2-3.4.3, CM.L2-3.4.8",
+        "FedRAMP High SA-10, SR-4",
+        "CISA Zero Trust Application and Workload, Identity"
+      ]
+    },
+    {
+      "id": "CHAIN-009",
+      "title": "HTTP Request Smuggling and Shared-Cache Reuse Crossing Tenant Boundaries",
+      "priority": "P0",
+      "scopes": [
+        "customer",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-010",
+        "DEF-021",
+        "DEF-031",
+        "DEF-034",
+        "DEF-056"
+      ],
+      "mitre_attack": [
+        "T1190",
+        "T1557",
+        "T1539",
+        "T1550.001"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "edge_proxy",
+          "signal": "Edge CDN/WAF and origin disagree on HTTP request framing/routing, or a cache entry lacks tenant isolation context.",
+          "evidence_source": "edge_proxy_audit"
+        },
+        {
+          "stage": 2,
+          "plane": "cache_and_response",
+          "signal": "Private response owner label diverges from the authenticated request tenant context.",
+          "evidence_source": "response_owner_audit"
+        },
+        {
+          "stage": 3,
+          "plane": "tenant_session",
+          "signal": "Shared cache or intermediary serves private data to another tenant without invoking origin authorization.",
+          "evidence_source": "edge_proxy_audit"
+        }
+      ],
+      "join_keys": [
+        "edge_request_id",
+        "cache_key_hash",
+        "request_tenant_id",
+        "response_owner_tenant_id"
+      ],
+      "why_single_layer_misses": "Origin authorization checks and database row-level security never execute on a shared edge cache hit. Passive HTTP header reviews cannot detect H2.CL/CL.TE parser differentials or incomplete tenant cache partitioning.",
+      "sigma_rules": [
+        "rules/sigma/edge_response_owner_mismatch.yml"
+      ],
+      "hardening_controls": [
+        "Enforce end-to-end HTTP/2 between edge proxies and origins and reject ambiguous framing headers strictly",
+        "Default authenticated API responses to private/no-store and partition shared cache keys by server-verified tenant context",
+        "Emit response-owner vs request-recipient tenant telemetry at edge proxies for private object routes"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 SC-4, SC-7, SI-10",
+        "CMMC 2.0 AC.L2-3.1.2, SC.L2-3.13.1",
+        "FedRAMP High SC-4, SI-10",
+        "CISA Zero Trust Application and Workload, Network"
+      ]
+    },
+    {
+      "id": "CHAIN-010",
+      "title": "Delegated Support or Async Queue Worker Tenant Context Escape",
+      "priority": "P0",
+      "scopes": [
+        "customer",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-010",
+        "DEF-031",
+        "DEF-033",
+        "DEF-037",
+        "DEF-043"
+      ],
+      "mitre_attack": [
+        "T1078",
+        "T1213.006",
+        "T1565.002"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "support_and_api",
+          "signal": "Temporary delegated support grant is issued or an asynchronous bulk export job is queued.",
+          "evidence_source": "grant_audit"
+        },
+        {
+          "stage": 2,
+          "plane": "async_worker",
+          "signal": "Background worker resumes under a shared service identity where grant expiry, object tenant, or destination differs.",
+          "evidence_source": "worker_execution_audit"
+        },
+        {
+          "stage": 3,
+          "plane": "artifact_delivery",
+          "signal": "Export download or webhook delivery succeeds after grant expiration or to an unauthorized tenant recipient.",
+          "evidence_source": "worker_execution_audit"
+        }
+      ],
+      "join_keys": [
+        "job_id",
+        "grant_id",
+        "actor_id",
+        "object_tenant_id",
+        "recipient_tenant_id"
+      ],
+      "why_single_layer_misses": "Front-door API authentication and BOLA tests pass when the job is initially enqueued. The background worker runs later under a broad service identity that does not re-verify current grant validity or tenant ownership at execution and download time.",
+      "sigma_rules": [
+        "rules/sigma/async_export_authority_mismatch.yml"
+      ],
+      "hardening_controls": [
+        "Cryptographically sign async job envelopes with tenant_id, actor_id, purpose, and grant_expiry and re-verify at execution and redemption",
+        "Replace shared cross-tenant worker super-identities with short-lived per-tenant database sessions and KMS contexts",
+        "Isolate outbound customer webhooks in a zero-privilege egress proxy validating resolved IPs at connect time without redirects"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 AC-3, AC-6, SC-4",
+        "CMMC 2.0 AC.L2-3.1.2, AC.L2-3.1.5",
+        "FedRAMP High AC-3, SC-4",
+        "CISA Zero Trust Application and Workload, Data"
+      ]
+    },
+    {
+      "id": "CHAIN-011",
+      "title": "Zero-Egress Cloud Snapshot and KMS Cross-Account Transfer",
+      "priority": "P0",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-003",
+        "DEF-009",
+        "DEF-017",
+        "DEF-030",
+        "DEF-038",
+        "DEF-052"
+      ],
+      "mitre_attack": [
+        "T1578.001",
+        "T1537",
+        "T1530",
+        "T1098"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "cloud_storage_control",
+          "signal": "Volume, database snapshot, AMI, or dataset sharing permission is modified to include an external account.",
+          "evidence_source": "storage_snapshot_audit"
+        },
+        {
+          "stage": 2,
+          "plane": "cloud_kms",
+          "signal": "KMS key policy or pre-existing grant authorizes decryption by the external account principal (in either chronological order).",
+          "evidence_source": "kms_audit"
+        },
+        {
+          "stage": 3,
+          "plane": "cross_account_transfer",
+          "signal": "Snapshot copy, restore, or export succeeds outside approved organization recovery accounts, optionally followed by rapid cleanup.",
+          "evidence_source": "storage_snapshot_audit"
+        }
+      ],
+      "join_keys": [
+        "source_account_id",
+        "snapshot_id",
+        "kms_key_id",
+        "target_account_id"
+      ],
+      "why_single_layer_misses": "Data moves over the cloud provider backbone with zero corporate network egress, zero public buckets, and intact source backups. Checking either snapshot ACLs or KMS policies alone misses effective cross-account access, and scheduled CSPM scans miss rapid revert windows.",
+      "sigma_rules": [
+        "rules/sigma/cloud_cross_account_snapshot_and_kms_share.yml"
+      ],
+      "hardening_controls": [
+        "Enforce AWS SCPs, GCP Organization Policies, and Azure Policy prohibiting cross-organization snapshot sharing and external KMS grants",
+        "Separate KMS key-administration duties from storage and database engineering roles with dual-party approval",
+        "Evaluate effective combined storage plus KMS entitlements in real time across either event ordering"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 AC-4, SC-12, CP-9",
+        "CMMC 2.0 AC.L2-3.1.3, SC.L2-3.13.10",
+        "FedRAMP High AC-4, SC-12",
+        "CISA Zero Trust Data, Identity"
+      ]
+    },
+    {
+      "id": "CHAIN-012",
+      "title": "Kubernetes Workload-Identity Binding Drift Changing Effective Cloud Boundary",
+      "priority": "P0",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-003",
+        "DEF-006",
+        "DEF-016",
+        "DEF-033",
+        "DEF-051",
+        "DEF-052"
+      ],
+      "mitre_attack": [
+        "T1098.006",
+        "T1098.003",
+        "T1078.004",
+        "T1552.007"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "kubernetes_control",
+          "signal": "Service-account annotation, RBAC binding, namespace trust, or admission exemption changes.",
+          "evidence_source": "k8s_audit"
+        },
+        {
+          "stage": 2,
+          "plane": "workload_federation",
+          "signal": "Workload exchanges projected service-account token for a cloud IAM session outside its approved deployment graph.",
+          "evidence_source": "cloud_sts_audit"
+        },
+        {
+          "stage": 3,
+          "plane": "cloud_data",
+          "signal": "Secret store or protected cloud data service records successful access from the drifted workload identity.",
+          "evidence_source": "cloud_data_audit"
+        }
+      ],
+      "join_keys": [
+        "cluster_id",
+        "namespace",
+        "service_account_uid",
+        "workload_uid",
+        "cloud_role_arn"
+      ],
+      "why_single_layer_misses": "The container image can be validly signed, compute utilization normal, and STS tokens short-lived. Image provenance and pod quotas do not validate whether a specific namespace and service account are authorized for a sensitive cloud role.",
+      "sigma_rules": [
+        "rules/sigma/k8s_rbac_escape_and_workload_identity_drift.yml"
+      ],
+      "hardening_controls": [
+        "Bind cloud workload identity strictly to exact cluster, namespace, service-account UID, and audience claims",
+        "Separate Kubernetes RBAC and workload-identity binding administration from application deployment roles",
+        "Disable automatic service-account token mounting and enforce Pod Security Standards (restricted profile)"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 AC-6, SC-39, IA-2",
+        "CMMC 2.0 AC.L2-3.1.5, CM.L2-3.4.6",
+        "FedRAMP High AC-6, SC-39",
+        "CISA Zero Trust Application and Workload, Identity"
+      ]
+    },
+    {
+      "id": "CHAIN-013",
+      "title": "Data, Sensor, and ML Model Pipeline Poisoning Passing Standard Release Checks",
+      "priority": "P0",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-005",
+        "DEF-029",
+        "DEF-035",
+        "DEF-042",
+        "DEF-044"
+      ],
+      "mitre_attack": [
+        "T1565.001",
+        "T1565.002",
+        "T1195",
+        "T1203"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "data_and_sensor_ingest",
+          "signal": "Upstream data source, sensor feed, annotation policy, or feature-store dataset changes outside approved lineage.",
+          "evidence_source": "mlops_lineage_audit"
+        },
+        {
+          "stage": 2,
+          "plane": "training_and_serialization",
+          "signal": "Training run consumes unapproved dataset revision or imports unsafe serialized weights (such as pickle opcodes).",
+          "evidence_source": "mlops_registry_audit"
+        },
+        {
+          "stage": 3,
+          "plane": "model_promotion",
+          "signal": "Aggregate accuracy looks healthy while a protected holdout slice degrades, yet the model promotes to production.",
+          "evidence_source": "mlops_registry_audit"
+        }
+      ],
+      "join_keys": [
+        "dataset_manifest_id",
+        "transform_digest",
+        "training_run_id",
+        "model_artifact_digest"
+      ],
+      "why_single_layer_misses": "Software SBOMs and code signing verify build scripts, not training corpora, sensor feeds, or model weights. Headline benchmark averages hide targeted backdoor triggers, and standard EDR rarely inspects model checkpoint serialization opcodes.",
+      "sigma_rules": [
+        "rules/sigma/mlops_unverified_model_and_data_lineage_tampering.yml"
+      ],
+      "hardening_controls": [
+        "Mandate safe tensor formats (safetensors or verified ONNX) and prohibit pickle checkpoint loading in production inference",
+        "Enforce signed ML-BOMs binding immutable dataset manifests, training commits, and protected per-slice holdout evaluations",
+        "Run inference workloads with read-only filesystems, zero outbound egress, and rollback capability to verified data/weights"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 SI-7, SR-4, SA-10",
+        "CMMC 2.0 SI.L2-3.14.1, CM.L2-3.4.8",
+        "FedRAMP High SI-7, SR-4",
+        "CISA Zero Trust Data, Application and Workload"
+      ]
+    },
+    {
+      "id": "CHAIN-014",
+      "title": "Selective Telemetry-Class Loss Preserving Healthy Heartbeats",
+      "priority": "P0",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-003",
+        "DEF-012",
+        "DEF-015",
+        "DEF-026",
+        "DEF-041"
+      ],
+      "mitre_attack": [
+        "T1685",
+        "T1685.002",
+        "T1565.002"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "telemetry_pipeline",
+          "signal": "Collector filter, parser rule, redaction pipeline, or SIEM exclusion changes (or fails silently).",
+          "evidence_source": "telemetry_heartbeat"
+        },
+        {
+          "stage": 2,
+          "plane": "source_reconciliation",
+          "signal": "Independent source counters record non-zero events for a protected telemetry class while heartbeats remain green.",
+          "evidence_source": "source_counter"
+        },
+        {
+          "stage": 3,
+          "plane": "siem_archive",
+          "signal": "Central SIEM and immutable archive receipts omit that event class or drop required schema fields, blinding downstream rules.",
+          "evidence_source": "archive_receipt"
+        }
+      ],
+      "join_keys": [
+        "tenant_id",
+        "source_id",
+        "event_class",
+        "region",
+        "interval_id"
+      ],
+      "why_single_layer_misses": "WORM archives preserve only events that arrive, and green host heartbeats prove transport liveness rather than per-class completeness or schema fidelity. Without independent source-to-archive reconciliation, silent blindness looks identical to quiet normal activity.",
+      "sigma_rules": [
+        "rules/sigma/audit_class_reconciliation_failure.yml"
+      ],
+      "hardening_controls": [
+        "Preserve raw immutable copies prior to pipeline filtering and separate collector administration from SIEM rule administration",
+        "Run an independent completeness watchdog reconciling source counters, schema null rates, and archive receipts per event class",
+        "Inject harmless end-to-end telemetry canaries and report missing reconciliation sources as unknown rather than clean"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 AU-5, AU-9, SI-4",
+        "CMMC 2.0 AU.L2-3.3.4, AU.L2-3.3.8",
+        "FedRAMP High AU-5, AU-9, SI-4",
+        "CISA Zero Trust Visibility and Analytics"
+      ]
+    },
+    {
+      "id": "CHAIN-015",
+      "title": "Cross-Session AI Indirect Prompt Injection to Durable Memory and MCP Tool Chaining",
+      "priority": "P0",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-044",
+        "DEF-056",
+        "DEF-057"
+      ],
+      "mitre_attack": [
+        "T1698",
+        "T1699",
+        "T1700",
+        "T1565.001",
+        "T1567.004"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "ai_ingestion",
+          "signal": "Agent ingests untrusted external content (ticket, email, document, PR, or MCP tool description) carrying taint label.",
+          "evidence_source": "ai_gateway_audit"
+        },
+        {
+          "stage": 2,
+          "plane": "durable_memory",
+          "signal": "Tainted session writes a sleeper instruction into persistent agent memory, shared RAG index, or unpinned tool config.",
+          "evidence_source": "ai_memory_audit"
+        },
+        {
+          "stage": 3,
+          "plane": "cross_session_mcp",
+          "signal": "Later session retrieves poisoned record, reads protected data via MCP tool, and writes to an external sink without bound approval.",
+          "evidence_source": "mcp_tool_audit"
+        }
+      ],
+      "join_keys": [
+        "tenant_id",
+        "memory_record_id",
+        "memory_version",
+        "origin_trust",
+        "tool_server_id"
+      ],
+      "why_single_layer_misses": "Single-turn prompt filters lose provenance across sessions. Stage 2 uses a legitimate memory write tool before sensitive data is present, and Stage 3 chains individually permitted read and egress/rendering tools without an end-to-end combined approval check.",
+      "sigma_rules": [
+        "rules/sigma/ai_agent_untrusted_durable_write_and_protected_sink.yml"
+      ],
+      "hardening_controls": [
+        "Enforce provenance-aware taint isolation blocking automatic writes to durable memory or shared RAG during untrusted-input turns",
+        "Cryptographically pin MCP tool manifests and partition memory/vector stores strictly by tenant and CUI enclave",
+        "Require independent authorization binding data classification, source lineage, action, and destination on every external sink"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 AC-3, AC-4, SI-10",
+        "CMMC 2.0 AC.L2-3.1.2, AC.L2-3.1.3",
+        "FedRAMP High AC-3, AC-4, SI-10",
+        "CISA Zero Trust Application and Workload, Data"
+      ]
+    },
+    {
+      "id": "CHAIN-016",
+      "title": "Approved Boundary Transfer Producing an Unlabeled CUI Derivative Leak",
+      "priority": "P0",
+      "scopes": [
+        "customer",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-009",
+        "DEF-038",
+        "DEF-041",
+        "DEF-044",
+        "DEF-057"
+      ],
+      "mitre_attack": [
+        "T1537",
+        "T1567"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "enclave_processing",
+          "signal": "Marked CUI or regulated source record enters an authorized processing, indexing, or support workflow.",
+          "evidence_source": "lineage_audit"
+        },
+        {
+          "stage": 2,
+          "plane": "derivative_generation",
+          "signal": "Derivative artifact (search index, trace, preview, temp export, or support bundle) loses inherited classification markings.",
+          "evidence_source": "lineage_audit"
+        },
+        {
+          "stage": 3,
+          "plane": "boundary_replication",
+          "signal": "Default replication or commercial support routing places the unlabeled derivative outside the authorized enclave boundary.",
+          "evidence_source": "boundary_audit"
+        }
+      ],
+      "join_keys": [
+        "source_asset_id",
+        "derivative_asset_id",
+        "transform_job_id",
+        "inherited_marking",
+        "destination_boundary"
+      ],
+      "why_single_layer_misses": "Primary storage remains inside the accredited US enclave and region locks pass. Secondary derived products (search indexes, telemetry traces, support bundles) follow independent replication rules and lose reference to the original marked record.",
+      "sigma_rules": [
+        "rules/sigma/derived_asset_boundary_mismatch.yml"
+      ],
+      "hardening_controls": [
+        "Enforce mandatory classification inheritance defaulting any unlabeled derivative from marked inputs to restricted",
+        "Require explicit recorded declassification or boundary-release approval before derivatives leave the enclave",
+        "Minimize support bundle payloads and apply identical enclave residency and retention rules to all derived indexes and traces"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 AC-4, SC-7, MP-3",
+        "NIST SP 800-171 3.1.3, 3.8.4",
+        "CMMC 2.0 AC.L2-3.1.3, MP.L2-3.8.4",
+        "FedRAMP High AC-4, SC-7",
+        "CISA Zero Trust Data"
+      ]
+    },
+    {
+      "id": "CHAIN-017",
+      "title": "Compromised Third-Party SCIM Connector to Shadow Privileged Access",
+      "priority": "P0",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-043",
+        "DEF-048",
+        "DEF-049"
+      ],
+      "mitre_attack": [
+        "T1199",
+        "T1136.003",
+        "T1098.001",
+        "T1530"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "third_party_saas",
+          "signal": "Connected HRIS, ITSM, or automation vendor SCIM/OAuth integration token is abused or invoked from an unapproved ASN.",
+          "evidence_source": "idp_scim_audit"
+        },
+        {
+          "stage": 2,
+          "plane": "identity_provisioning",
+          "signal": "SCIM connector creates shadow account, alters dynamic-group attributes, or modifies privileged security group membership.",
+          "evidence_source": "idp_scim_audit"
+        },
+        {
+          "stage": 3,
+          "plane": "enterprise_data",
+          "signal": "Provisioned shadow account or integration principal accesses repositories, customer support records, or enclave apps.",
+          "evidence_source": "saas_api_access"
+        }
+      ],
+      "join_keys": [
+        "tenant_id",
+        "connector_principal_id",
+        "target_user_id",
+        "group_id",
+        "hr_batch_id"
+      ],
+      "why_single_layer_misses": "Network microsegmentation and interactive FIDO2 do not constrain machine-to-machine SCIM provisioning APIs. Provisioning writes from a trusted HR/IT connector blend into routine onboarding traffic unless privileged groups are architecturally excluded.",
+      "sigma_rules": [
+        "rules/sigma/saas_scim_connector_privileged_mutation.yml"
+      ],
+      "hardening_controls": [
+        "Architecturally prohibit external SCIM connectors from mutating Tier-0, cloud-admin, or security-sensitive groups",
+        "Bind SCIM and SaaS integration tokens to short-lived OAuth credentials with mTLS or vendor IP/ASN pinning",
+        "Reconcile authoritative HR rosters against IdP accounts and group memberships daily to catch out-of-band shadow accounts"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 AC-2, SR-6, IA-5",
+        "CMMC 2.0 AC.L2-3.1.1, AC.L2-3.1.5",
+        "FedRAMP High AC-2, SR-6",
+        "CISA Zero Trust Identity"
+      ]
+    },
+    {
+      "id": "CHAIN-018",
+      "title": "Multi-Cloud Cross-Plane IAM and Workload Credential Pivot",
+      "priority": "P0",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "related_def_ids": [
+        "DEF-003",
+        "DEF-006",
+        "DEF-033",
+        "DEF-048",
+        "DEF-052"
+      ],
+      "mitre_attack": [
+        "T1098.003",
+        "T1548.005",
+        "T1550.001",
+        "T1078.004"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "plane": "source_cloud_iam",
+          "signal": "Principal invokes cloud delegation primitive (PassRole, actAs, Managed Identity, or role chaining) to elevate locally.",
+          "evidence_source": "cloud_iam_audit"
+        },
+        {
+          "stage": 2,
+          "plane": "cross_cloud_federation",
+          "signal": "Elevated workload identity exchanges OIDC/federated assertion into a second cloud provider or control plane.",
+          "evidence_source": "cloud_sts_audit"
+        },
+        {
+          "stage": 3,
+          "plane": "target_cloud_data",
+          "signal": "Cross-plane session modifies target IAM policies, reads secrets, or accesses production data outside approved trust paths.",
+          "evidence_source": "cloud_data_audit"
+        }
+      ],
+      "join_keys": [
+        "session_chain_id",
+        "source_principal",
+        "federated_subject",
+        "target_cloud_account",
+        "target_role"
+      ],
+      "why_single_layer_misses": "Single-cloud CSPM tools and provider-specific log monitors analyze AWS, GCP, and Azure in isolation. Chaining a low-privilege delegation primitive in Cloud A into a federated workload trust in Cloud B conceals the initiating actor across planes.",
+      "sigma_rules": [
+        "rules/sigma/cloud_multicloud_iam_escalation_and_cross_plane_pivot.yml"
+      ],
+      "hardening_controls": [
+        "Enforce permission boundaries, SCPs, and Organization Policies restricting PassRole, actAs, and cross-cloud trust issuers",
+        "Run unified multi-cloud IAM attack-path graph analysis tracking transitive cross-provider role assumptions",
+        "Correlate federated STS session tags and workload subjects across AWS, GCP, and Azure in one central SIEM"
+      ],
+      "usg_controls": [
+        "NIST SP 800-53 AC-5, AC-6, IA-8",
+        "CMMC 2.0 AC.L2-3.1.4, AC.L2-3.1.5",
+        "FedRAMP High AC-6, IA-8",
+        "CISA Zero Trust Identity, Visibility and Analytics"
+      ]
+    }
+  ]
+}

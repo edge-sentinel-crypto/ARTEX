@@ -1,0 +1,54 @@
+{
+  "title": "Multi-Cloud IAM Delegation Escalation and Unapproved Cross-Plane Pivot",
+  "id": "011ee3a7-d00a-45cc-bbfc-74e116961b17",
+  "status": "experimental",
+  "description": "Detects cloud IAM delegation primitives (PassRole, actAs, Managed Identity assignment, or OIDC token exchange) paired with an unapproved cross-cloud or cross-plane identity pivot.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1098/003/",
+    "https://attack.mitre.org/techniques/T1548/005/",
+    "https://attack.mitre.org/techniques/T1550/001/",
+    "https://attack.mitre.org/techniques/T1078/004/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.privilege_escalation",
+    "attack.persistence",
+    "attack.defense_evasion",
+    "attack.t1098.003",
+    "attack.t1548.005",
+    "attack.t1550.001",
+    "attack.t1078.004"
+  ],
+  "logsource": {
+    "product": "cloud",
+    "service": "multicloud_iam_audit"
+  },
+  "detection": {
+    "selection_delegation": {
+      "EventName": [
+        "PassRole",
+        "AssumeRoleWithWebIdentity",
+        "iam.serviceAccounts.actAs",
+        "iam.serviceAccounts.getAccessToken",
+        "Microsoft.ManagedIdentity/userAssignedIdentities/assign/action",
+        "UpdateAssumeRolePolicy"
+      ]
+    },
+    "selection_cross_plane": {
+      "CrossCloudPivot": "true",
+      "TrustPathApproved": "false"
+    },
+    "condition": "selection_delegation and selection_cross_plane"
+  },
+  "falsepositives": [
+    "Newly onboarded multi-cloud federation workflows prior to updating the approved trust-path inventory"
+  ],
+  "level": "critical",
+  "fields": [
+    "EventName",
+    "SourceCloud",
+    "TargetCloud",
+    "PrincipalId"
+  ]
+}

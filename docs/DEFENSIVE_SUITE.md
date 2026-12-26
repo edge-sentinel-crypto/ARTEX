@@ -8,9 +8,11 @@ This opt-in Python 3.10+ companion runs independently of the Go/Next.js ARTEX se
 python3 -m defensive_suite gcp-plan --project example-project --format md
 python3 -m defensive_suite hygiene-scan ./authorized-directory --format json
 python3 -m defensive_suite hygiene-scan --target ./authorized-directory --format json
-python3 -m defensive_suite threats --scope network --mitre T1552 --format md
+python3 -m defensive_suite threats --scope network --mitre T1685 --format md
 python3 -m defensive_suite threats --scope customer --format json
 python3 -m defensive_suite threats --scope usg --format md
+python3 -m defensive_suite chains --scope usg --priority P0 --format md
+python3 -m defensive_suite correlate --events ./normalized_events.json --format md
 python3 -m defensive_suite self-check
 python3 -m unittest discover -s tests -p 'test_defensive_suite.py' -v
 ```
@@ -86,10 +88,62 @@ Accepted permissions: `read`, `list`, `write`, `modify`, `full_control`. Grant t
 
 `--expected-service` is repeatable. Absent/inactive/stale services and future clock anomalies are indicators. `--stale-hours` defaults to 24. An old snapshot cannot establish current service health.
 
+## Multi-step attack chains and offline correlation
+
+The v2 catalog adds an 18-chain multi-step defensive attack chain registry (`defensive_suite/catalog/multistep_attack_chains.json`, `CHAIN-001` through `CHAIN-018`) and a deterministic offline correlation engine (`defensive_suite/chain_correlator.py`).
+
+### Querying multi-step chains
+
+```bash
+python3 -m defensive_suite chains --scope all --format json
+python3 -m defensive_suite chains --scope usg --priority P0 --format md
+```
+
+Each chain documents ordered defender telemetry stages across planes, correlation join keys, why single-layer defenses miss the sequence, linked `DEF-###` entries, linked experimental Sigma templates, and hardening controls.
+
+### Running offline chain correlation (`correlate`)
+
+```bash
+python3 -m defensive_suite correlate --events ./normalized_events.json --format json
+python3 -m defensive_suite correlate --events ./normalized_events.json --chain CHAIN-001 --chain CHAIN-014 --format md
+```
+
+`correlate` is strictly offline and stdlib-only (no network or subprocess calls). It evaluates 11 priority chains across five defensive packs:
+
+- **Identity Lifecycle:** `CHAIN-001` (helpdesk/MFA recovery bypass), `CHAIN-002` (federation trust delta and post-suspension derived role use), `CHAIN-003` (OAuth device flow or high-scope delegated grant to non-interactive SaaS drain).
+- **Tenant Continuity:** `CHAIN-009` (edge/cache private response tenant-owner mismatch), `CHAIN-010` (async export or delegated support worker grant expiry/tenant escape).
+- **Telemetry Completeness:** `CHAIN-014` (selective protected event-class drop while collector heartbeats stay green).
+- **Release-to-Runtime Binding:** `CHAIN-008` (validly signed artifact from an unapproved CI/CD workflow or branch), `CHAIN-012` (Kubernetes workload-identity binding drift reaching protected cloud data).
+- **Effective Outbound Boundary:** `CHAIN-004` (SaaS connector webhook destination pivot), `CHAIN-011` (cross-account cloud snapshot share plus KMS decrypt access in either chronological order), `CHAIN-016` (marked CUI derivative losing labels or crossing outside authorized enclaves).
+
+Input JSON schema (`--events`):
+
+```json
+{
+  "present_sources": ["itsm_recovery", "idp_audit", "app_access"],
+  "approved_changes": [],
+  "policy": {},
+  "events": [
+    {"source": "itsm_recovery", "event_type": "mfa_reset", "timestamp": "2026-12-25T10:00:00Z", "tenant_id": "t1", "subject_id": "u1"}
+  ]
+}
+```
+
+Correlator guarantees and limits:
+
+- Reports explicit per-chain status `alert`, `clean`, or `unknown`.
+- Missing required telemetry sources always return `unknown`, never `clean`.
+- Events are sorted chronologically by parsed UTC timestamp so delayed or out-of-order logs evaluate deterministically.
+- Same-tenant correlation chains never join events across unrelated `tenant_id` values.
+- Approved change records (`approved_changes`) suppress matching authorized maintenance windows while still alerting on unapproved activity.
+- Offline correlation on normalized JSON streams is a validation and replay aid, not a live SIEM replacement.
+
 ## Catalog, rules and validation
 
-See [the threat and control matrix](DEFENSIVE_THREAT_MATRIX.md) for generic scenario coverage and [the Sigma integration guide](../rules/sigma/README.md) for event-source prerequisites. `--mitre T1552` includes that parent and its subtechniques; `--mitre T1552.001` matches that specific technique. ATT&CK mappings describe relevant attacker behavior, not a complete application vulnerability taxonomy.
+See [the threat and control matrix](DEFENSIVE_THREAT_MATRIX.md) for all 61 generic defensive threat entries (`DEF-001` through `DEF-061`), all 18 multi-step chains (`CHAIN-001` through `CHAIN-018`), and [the Sigma integration guide](../rules/sigma/README.md) for event-source prerequisites across the expanded 35-rule experimental Sigma pack (`rules/sigma/*.yml`).
 
-The built-in self-check checks catalog schema, scope coverage, rule links/structure and release hygiene of this suite's owned files. It does not scan/rewrite inherited upstream history or certify government compliance. By default no custom identifier denylist is bundled; operators may optionally supply a local denylist via `--denylist-file` or the `DEFENSIVE_SUITE_DENYLIST` environment variable at runtime without committing private terms to the repository. The full test suite adds synthetic functional fixtures, redaction assertions, execution-policy rejection, negative cases and rule-selection examples. Independent cold QA and deployment-specific telemetry validation remain required before publishing or enabling detections.
+Both v2 catalogs and all 35 Sigma rules are pinned to **Enterprise ATT&CK 20.2**. Legacy defense-evasion and log-tampering tags (`T1562`, `T1562.001`, `T1562.008`, `T1070.001`, `T1070.002`) are replaced by current `T1685`, `T1685.002`, `T1685.005`, and `T1685.006` primary identifiers. `--mitre T1685` matches that parent and its subtechniques; `--mitre T1685.002` matches that specific subtechnique; and `threats --mitre` also retains backward-compatible lookup against `legacy_mitre_attack` aliases where applicable. ATT&CK mappings describe relevant attacker behavior, not a complete application vulnerability taxonomy.
+
+The built-in `self-check` validates both schema v2 catalogs (`defensive_ttp_matrix.json` and `multistep_attack_chains.json`), scope coverage, `related_def_ids` and `sigma_rules` links, all 35 Sigma YAML rule structures, Enterprise ATT&CK 20.2 tag compliance (rejecting superseded primary ATT&CK tags), and release hygiene across this suite's owned files. It does not scan/rewrite inherited upstream history or certify government compliance. By default no custom identifier denylist is bundled; operators may optionally supply a local denylist via `--denylist-file` or the `DEFENSIVE_SUITE_DENYLIST` environment variable at runtime without committing private terms to the repository. The full test suite adds synthetic functional fixtures, redaction assertions, execution-policy rejection, negative cases, correlator scenarios, and offline Sigma rule-selection checks. Independent review and deployment-specific telemetry validation remain required before publishing or enabling detections.
 
 NIST, CMMC, FedRAMP, CISA Zero Trust, SLSA and FIPS references are illustrative defensive alignment. Actual applicability depends on contract, authorization boundary, implementation evidence and the relevant assessment. Use established FIPS-validated modules and approved configurations when required; this suite provides no custom cryptographic implementation or cryptanalysis.

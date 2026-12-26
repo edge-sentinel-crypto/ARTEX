@@ -1,0 +1,58 @@
+{
+  "title": "AD CS Certificate Enrollment Abuse or Shadow Credentials Key Change",
+  "id": "5b7421e9-316d-475a-9e50-2387818eb418",
+  "status": "experimental",
+  "description": "Detects writes to msDS-KeyCredentialLink (Shadow Credentials, Event ID 5136) and AD CS certificate template or subject-alternative-name enrollment anomalies (Event IDs 4886, 4887, 4898, 4899) that create alternate login paths surviving password resets.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1649/",
+    "https://attack.mitre.org/techniques/T1098/",
+    "https://attack.mitre.org/techniques/T1558/",
+    "https://attack.mitre.org/techniques/T1078/002/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.credential_access",
+    "attack.persistence",
+    "attack.privilege_escalation",
+    "attack.t1649",
+    "attack.t1098",
+    "attack.t1558",
+    "attack.t1078.002"
+  ],
+  "logsource": {
+    "product": "windows",
+    "service": "security"
+  },
+  "detection": {
+    "selection_shadow_cred": {
+      "EventID": 5136,
+      "AttributeLDAPDisplayName": "msDS-KeyCredentialLink"
+    },
+    "selection_adcs_template_or_san": {
+      "EventID": [
+        4886,
+        4887,
+        4898,
+        4899
+      ],
+      "RequestAttributes|contains": [
+        "SAN:",
+        "upn=",
+        "CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT",
+        "TemplateModified"
+      ]
+    },
+    "condition": "selection_shadow_cred or selection_adcs_template_or_san"
+  },
+  "falsepositives": [
+    "Authorized Windows Hello for Business key provisioning by Entra Connect or approved PKI administrators"
+  ],
+  "level": "critical",
+  "fields": [
+    "EventID",
+    "SubjectUserName",
+    "AttributeLDAPDisplayName",
+    "RequestAttributes"
+  ]
+}

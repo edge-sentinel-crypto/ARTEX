@@ -1,0 +1,53 @@
+{
+  "title": "Unapproved Hypervisor, BMC/Redfish, or Platform Firmware Change",
+  "id": "d307f3f1-3fc5-4260-ac00-bfd92d4e6191",
+  "status": "experimental",
+  "description": "Detects unapproved ESXi SSH enablement, unsigned VIB installation, BMC virtual media mounts, firmware flash attempts, off-schedule datastore VMDK exports, or measured-boot attestation drift occurring outside an approved maintenance window.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1675/",
+    "https://attack.mitre.org/techniques/T1542/001/",
+    "https://attack.mitre.org/techniques/T1542/002/",
+    "https://attack.mitre.org/techniques/T1486/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.persistence",
+    "attack.defense_evasion",
+    "attack.impact",
+    "attack.t1675",
+    "attack.t1542.001",
+    "attack.t1542.002",
+    "attack.t1486"
+  ],
+  "logsource": {
+    "product": "virtualization",
+    "service": "hypervisor_and_bmc_audit"
+  },
+  "detection": {
+    "selection_oob_action": {
+      "EventType": [
+        "esxi_ssh_enabled",
+        "unsigned_vib_installed",
+        "bmc_virtual_media_mounted",
+        "firmware_flash_attempt",
+        "datastore_vmdk_export",
+        "measured_boot_attestation_drift"
+      ]
+    },
+    "filter_maintenance": {
+      "MaintenanceWindowApproved": "true"
+    },
+    "condition": "selection_oob_action and not filter_maintenance"
+  },
+  "falsepositives": [
+    "Scheduled bare-metal firmware patching or hardware troubleshooting executed under an approved change ticket"
+  ],
+  "level": "critical",
+  "fields": [
+    "HostId",
+    "BmcAddress",
+    "EventType",
+    "ActorId"
+  ]
+}

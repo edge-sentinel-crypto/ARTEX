@@ -1,0 +1,55 @@
+{
+  "title": "Async Export or Delegated Worker Authority and Tenant Context Mismatch",
+  "id": "63ce6ac0-363e-4a79-8b3d-60fce76eeda0",
+  "status": "experimental",
+  "description": "Detects asynchronous export workers or delegated support jobs completing data reads or deliveries with an expired grant, missing grant record, or mismatched object and recipient tenant identifiers. Requires normalized application worker audit telemetry.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1213/006/",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1565/002/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.collection",
+    "attack.initial_access",
+    "attack.impact",
+    "attack.t1213.006",
+    "attack.t1078",
+    "attack.t1565.002"
+  ],
+  "logsource": {
+    "product": "saas_application",
+    "service": "worker_execution_audit"
+  },
+  "detection": {
+    "selection_worker_event": {
+      "EventType": [
+        "export_completed",
+        "export_delivered",
+        "worker_read"
+      ],
+      "Outcome": "success"
+    },
+    "selection_authority_violation": {
+      "AuthorityCheckStatus": [
+        "grant_expired",
+        "missing_grant",
+        "tenant_mismatch",
+        "grant_tenant_mismatch"
+      ]
+    },
+    "condition": "selection_worker_event and selection_authority_violation"
+  },
+  "falsepositives": [
+    "Explicitly approved cross-tenant data migrations carrying a verified transfer approval ticket"
+  ],
+  "level": "critical",
+  "fields": [
+    "JobId",
+    "GrantId",
+    "ObjectTenantId",
+    "RecipientTenantId",
+    "AuthorityCheckStatus"
+  ]
+}

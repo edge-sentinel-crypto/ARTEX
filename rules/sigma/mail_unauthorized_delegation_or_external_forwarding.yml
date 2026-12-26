@@ -1,0 +1,57 @@
+{
+  "title": "Unauthorized Mailbox Delegation or Silent External Forwarding Rule",
+  "id": "e36ffcd6-6151-4ada-ab14-2333825540c3",
+  "status": "experimental",
+  "description": "Detects mailbox delegation grants, inbox auto-forwarding or silent delete rules, and mail transport rules created without an approved change record.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1098/002/",
+    "https://attack.mitre.org/techniques/T1114/003/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.persistence",
+    "attack.collection",
+    "attack.t1098.002",
+    "attack.t1114.003"
+  ],
+  "logsource": {
+    "product": "cloud_mail",
+    "service": "mailbox_audit"
+  },
+  "detection": {
+    "selection_mail_operation": {
+      "Operation": [
+        "Add-MailboxPermission",
+        "New-InboxRule",
+        "Set-InboxRule",
+        "Set-Mailbox",
+        "New-TransportRule",
+        "UpdateInboxRules"
+      ]
+    },
+    "selection_risky_params": {
+      "Parameters|contains": [
+        "ForwardTo",
+        "ForwardingSmtpAddress",
+        "RedirectTo",
+        "FullAccess",
+        "DeleteMessage",
+        "MarkAsRead"
+      ]
+    },
+    "filter_approved": {
+      "ChangeApproved": "true"
+    },
+    "condition": "selection_mail_operation and selection_risky_params and not filter_approved"
+  },
+  "falsepositives": [
+    "Executive assistant mailbox delegations or helpdesk shared-mailbox routing rules"
+  ],
+  "level": "high",
+  "fields": [
+    "Operation",
+    "UserId",
+    "Parameters"
+  ]
+}

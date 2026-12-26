@@ -1,0 +1,68 @@
+{
+  "title": "Cross-Account Cloud Snapshot Share or Unapproved KMS Policy Mutation",
+  "id": "3294fdf8-4f64-45ae-93a3-ebbc7aedeac8",
+  "status": "experimental",
+  "description": "Detects cloud volume, database snapshot, image, or dataset sharing to external or unapproved accounts, as well as unapproved KMS key policy, grant, disablement, or deletion actions that enable zero-egress data extraction or recovery lockout.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1578/001/",
+    "https://attack.mitre.org/techniques/T1537/",
+    "https://attack.mitre.org/techniques/T1530/",
+    "https://attack.mitre.org/techniques/T1490/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.exfiltration",
+    "attack.collection",
+    "attack.impact",
+    "attack.t1578.001",
+    "attack.t1537",
+    "attack.t1530",
+    "attack.t1490"
+  ],
+  "logsource": {
+    "product": "cloud",
+    "service": "storage_and_kms_audit"
+  },
+  "detection": {
+    "selection_snapshot_share": {
+      "EventName": [
+        "ModifySnapshotAttribute",
+        "ModifyDBSnapshotAttribute",
+        "ShareImage",
+        "SetIamPolicy",
+        "snapshot_shared",
+        "dataset_shared"
+      ],
+      "TargetAccountScope": [
+        "external",
+        "unapproved_account"
+      ]
+    },
+    "selection_kms_tamper": {
+      "EventName": [
+        "PutKeyPolicy",
+        "CreateGrant",
+        "ScheduleKeyDeletion",
+        "DisableKey",
+        "DestroyCryptoKeyVersion",
+        "kms_policy_updated"
+      ],
+      "ApprovalStatus": [
+        "unapproved",
+        "missing_ticket"
+      ]
+    },
+    "condition": "selection_snapshot_share or selection_kms_tamper"
+  },
+  "falsepositives": [
+    "Approved disaster-recovery replication to designated organization backup accounts during change windows"
+  ],
+  "level": "critical",
+  "fields": [
+    "EventName",
+    "SourceAccountId",
+    "TargetAccountId",
+    "KmsKeyId"
+  ]
+}

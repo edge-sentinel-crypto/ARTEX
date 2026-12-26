@@ -1,0 +1,55 @@
+{
+  "title": "Release Admission or OIDC Token Issued for Unapproved Builder Identity",
+  "id": "85007791-4efa-47dd-8d7b-f7b808484e42",
+  "status": "experimental",
+  "description": "Detects production deployment admission or cloud OIDC release token issuance where the artifact builder workflow, git ref, or environment approval violates release provenance policy even if the artifact signature itself is syntactically valid.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1677/",
+    "https://attack.mitre.org/techniques/T1195/002/",
+    "https://attack.mitre.org/techniques/T1550/001/",
+    "https://attack.mitre.org/techniques/T1078/004/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.initial_access",
+    "attack.persistence",
+    "attack.defense_evasion",
+    "attack.t1677",
+    "attack.t1195.002",
+    "attack.t1550.001",
+    "attack.t1078.004"
+  ],
+  "logsource": {
+    "product": "cicd_admission",
+    "service": "release_provenance_audit"
+  },
+  "detection": {
+    "selection_admission": {
+      "EventType": [
+        "deployment_admission",
+        "oidc_release_token_issued"
+      ],
+      "AdmissionDecision": "allow"
+    },
+    "selection_provenance_violation": {
+      "ProvenanceCheckStatus": [
+        "unapproved_workflow",
+        "unprotected_branch",
+        "missing_environment_approval",
+        "missing_build_attestation"
+      ]
+    },
+    "condition": "selection_admission and selection_provenance_violation"
+  },
+  "falsepositives": [
+    "Emergency hotfix branches granted an explicit documented release-policy waiver"
+  ],
+  "level": "critical",
+  "fields": [
+    "ArtifactDigest",
+    "WorkflowRef",
+    "GitRef",
+    "ProvenanceCheckStatus"
+  ]
+}

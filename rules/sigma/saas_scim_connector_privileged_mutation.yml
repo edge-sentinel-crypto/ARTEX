@@ -1,0 +1,59 @@
+{
+  "title": "Third-Party SCIM Connector Privileged Account or Group Mutation",
+  "id": "3719b9b0-0ddb-434c-a872-3f8290407a7f",
+  "status": "experimental",
+  "description": "Detects third-party SCIM or HRIS provisioning connectors creating shadow accounts, modifying dynamic-group attributes, or adding members to privileged security groups from an unapproved ASN or outside connector scope.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1199/",
+    "https://attack.mitre.org/techniques/T1136/003/",
+    "https://attack.mitre.org/techniques/T1098/001/",
+    "https://attack.mitre.org/techniques/T1530/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.initial_access",
+    "attack.persistence",
+    "attack.collection",
+    "attack.t1199",
+    "attack.t1136.003",
+    "attack.t1098.001",
+    "attack.t1530"
+  ],
+  "logsource": {
+    "product": "identity_provider",
+    "service": "scim_audit"
+  },
+  "detection": {
+    "selection_scim_mutation": {
+      "EventType": [
+        "scim_user_created",
+        "scim_group_membership_added",
+        "scim_dynamic_attribute_modified"
+      ],
+      "TargetPrivilegeTier": [
+        "privileged",
+        "tier0",
+        "enclave_admin"
+      ]
+    },
+    "selection_untrusted_origin": {
+      "ConnectorOriginStatus": [
+        "unapproved_asn",
+        "out_of_scope_group",
+        "orphaned_connector"
+      ]
+    },
+    "condition": "selection_scim_mutation and selection_untrusted_origin"
+  },
+  "falsepositives": [
+    "Vendor SaaS egress IP range changes before the enterprise SCIM allowlist is refreshed"
+  ],
+  "level": "critical",
+  "fields": [
+    "ConnectorId",
+    "EventType",
+    "TargetPrivilegeTier",
+    "ConnectorOriginStatus"
+  ]
+}

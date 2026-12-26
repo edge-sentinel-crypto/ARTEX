@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "updated": "2026-12-25",
-  "mapping_note": "Control mappings to NIST SP 800-53 Rev. 5, CMMC 2.0, FedRAMP High, and the CISA Zero Trust Maturity Model are conservative, illustrative alignments and do not establish compliance, certification, or authorization; CMMC levels differ by contract and tailored SSP baselines govern. MITRE ATT&CK technique and subtechnique IDs provide high-level behavioral framing and do not map 1:1 to every application logic flaw, privacy behavior, cryptographic module requirement, or AI risk (such as BOLA/IDOR, SSRF, prompt injection, document/web beacons, or FIPS 140-3 configuration); approximate mappings are explicitly noted in mechanics. Linked Sigma rules are experimental templates requiring telemetry mapping and tuning before operational use.",
+  "mapping_note": "Control mappings to NIST SP 800-53 Rev. 5, CMMC 2.0, FedRAMP High, and the CISA Zero Trust Maturity Model are conservative, illustrative alignments and do not establish compliance, certification, or authorization; CMMC levels differ by contract and tailored SSP baselines govern. MITRE ATT&CK technique and subtechnique IDs align with Enterprise ATT&CK 20.2 and provide high-level behavioral framing; they do not map 1:1 to every application logic flaw, privacy behavior, cryptographic module requirement, or business-rule fault (such as BOLA/IDOR, SSRF, shared-cache isolation failure, business event replay, document/web beacons, or FIPS 140-3 configuration). Superseded ATT&CK IDs are preserved only in optional legacy_mitre_attack aliases for backward search compatibility. Linked Sigma rules are experimental templates requiring telemetry mapping and tuning before operational use.",
   "threats": [
     {
       "id": "DEF-001",
@@ -99,7 +99,7 @@
       ],
       "priority": "P0",
       "mitre_attack": [
-        "T1562.008",
+        "T1685.002",
         "T1098"
       ],
       "mechanics": "Over-privileged cloud IAM bindings, unmonitored assets, or altered audit log sinks hide unauthorized control-plane changes from defenders.",
@@ -112,7 +112,10 @@
         "Require centralized immutable audit logging across all cloud projects"
       ],
       "sigma_rules": [
-        "rules/sigma/cloud_gcp_iam_and_audit_log_sink_tampering.yml"
+        "rules/sigma/cloud_gcp_iam_and_audit_log_sink_tampering.yml",
+        "rules/sigma/cloud_cross_account_snapshot_and_kms_share.yml",
+        "rules/sigma/cloud_multicloud_iam_escalation_and_cross_plane_pivot.yml",
+        "rules/sigma/audit_class_reconciliation_failure.yml"
       ],
       "validation": "Run authorized read-only cloud posture audits to verify active audit log sinks, asset visibility, and absence of overly broad IAM bindings.",
       "control_mappings": {
@@ -134,8 +137,11 @@
         ]
       },
       "references": [
-        "https://attack.mitre.org/techniques/T1562/",
+        "https://attack.mitre.org/techniques/T1685/002/",
         "https://cloud.google.com/logging/docs/audit"
+      ],
+      "legacy_mitre_attack": [
+        "T1562.008"
       ]
     },
     {
@@ -347,7 +353,11 @@
         "Enforce phishing-resistant FIDO2 or PIV authentication for SSO",
         "Require managed, compliant devices via conditional access policies"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/idp_helpdesk_mfa_reset_to_privileged_persistence.yml",
+        "rules/sigma/federation_unapproved_trust_delta.yml",
+        "rules/sigma/oauth_new_sensitive_grant_or_device_flow.yml"
+      ],
       "validation": "Review IdP conditional access rules to confirm legacy authentication is blocked and phishing-resistant MFA is enforced for privileged users.",
       "control_mappings": {
         "nist_800_53": [
@@ -391,7 +401,10 @@
         "Enforce organization-wide public access prevention on storage buckets",
         "Apply data classification labels and periodic entitlement reviews"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/connector_destination_boundary_change.yml",
+        "rules/sigma/cloud_cross_account_snapshot_and_kms_share.yml"
+      ],
       "validation": "Run read-only cloud storage posture checks to verify public access prevention and uniform bucket-level access are enabled.",
       "control_mappings": {
         "nist_800_53": [
@@ -435,7 +448,10 @@
         "Enforce centralized deny-by-default authentication on all API gateways",
         "Scope API tokens to minimal permissions with automated rotation"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/edge_response_owner_mismatch.yml",
+        "rules/sigma/async_export_authority_mismatch.yml"
+      ],
       "validation": "Execute authorized API integration tests verifying unauthenticated and low-privilege tokens receive HTTP 401 or 403 on protected routes.",
       "control_mappings": {
         "nist_800_53": [
@@ -518,7 +534,7 @@
       "mitre_attack": [
         "T1059.001",
         "T1218",
-        "T1562.001"
+        "T1685"
       ],
       "mechanics": "Encoded scripting commands and built-in administrative utilities are abused to run unauthorized actions while attempting to disable endpoint controls.",
       "detection_telemetry": [
@@ -554,7 +570,10 @@
       },
       "references": [
         "https://attack.mitre.org/techniques/T1059/",
-        "https://attack.mitre.org/techniques/T1562/"
+        "https://attack.mitre.org/techniques/T1685/"
+      ],
+      "legacy_mitre_attack": [
+        "T1562.001"
       ]
     },
     {
@@ -659,9 +678,9 @@
       ],
       "priority": "P0",
       "mitre_attack": [
-        "T1562.001",
-        "T1070.001",
-        "T1070.002"
+        "T1685",
+        "T1685.005",
+        "T1685.006"
       ],
       "mechanics": "Disabling security agents, stopping audit services, or purging local logs removes defensive visibility and impedes incident investigation.",
       "detection_telemetry": [
@@ -674,7 +693,8 @@
       ],
       "sigma_rules": [
         "rules/sigma/proc_edr_monitoring_termination_and_log_clearing.yml",
-        "rules/sigma/win_event_log_clear_and_monitoring_service_stop.yml"
+        "rules/sigma/win_event_log_clear_and_monitoring_service_stop.yml",
+        "rules/sigma/audit_class_reconciliation_failure.yml"
       ],
       "validation": "Inspect service-status exports via hygiene checks and verify SIEM missing-host alerting triggers within SLA during a planned maintenance test.",
       "control_mappings": {
@@ -696,8 +716,14 @@
         ]
       },
       "references": [
-        "https://attack.mitre.org/techniques/T1562/",
-        "https://attack.mitre.org/techniques/T1070/"
+        "https://attack.mitre.org/techniques/T1685/",
+        "https://attack.mitre.org/techniques/T1685/005/",
+        "https://attack.mitre.org/techniques/T1685/006/"
+      ],
+      "legacy_mitre_attack": [
+        "T1562.001",
+        "T1070.001",
+        "T1070.002"
       ]
     },
     {
@@ -722,7 +748,8 @@
         "Apply Pod Security Standards, resource quotas, and egress network policies"
       ],
       "sigma_rules": [
-        "rules/sigma/k8s_cryptomining_daemonset_and_pod_anomaly.yml"
+        "rules/sigma/k8s_cryptomining_daemonset_and_pod_anomaly.yml",
+        "rules/sigma/k8s_rbac_escape_and_workload_identity_drift.yml"
       ],
       "validation": "Test Kubernetes admission controls by submitting an unsigned benign container manifest and confirming admission rejection.",
       "control_mappings": {
@@ -771,7 +798,8 @@
       ],
       "sigma_rules": [
         "rules/sigma/file_backup_truncation_and_deletion_anomaly.yml",
-        "rules/sigma/backup_normalized_size_or_retention_anomaly.yml"
+        "rules/sigma/backup_normalized_size_or_retention_anomaly.yml",
+        "rules/sigma/cloud_cross_account_snapshot_and_kms_share.yml"
       ],
       "validation": "Run backup size baseline checks alongside periodic isolated restore tests to verify snapshots are complete and recoverable.",
       "control_mappings": {
@@ -863,7 +891,10 @@
         "Remove direct internet exposure from management ports using zero-trust access",
         "Require short-lived SSH certificates and MFA for all administrative logins"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/edge_unattested_admin_session.yml",
+        "rules/sigma/virtualization_unapproved_management_change.yml"
+      ],
       "validation": "Audit perimeter firewall policies and bastion logs to verify management interfaces are inaccessible from untrusted networks.",
       "control_mappings": {
         "nist_800_53": [
@@ -998,7 +1029,9 @@
         "Enforce risk-based patch SLAs prioritizing CISA KEV and internet-facing assets",
         "Automate container image rebuilds and OS security updates"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/edge_unattested_admin_session.yml"
+      ],
       "validation": "Compare current authenticated vulnerability inventories against CISA KEV remediation SLAs and verify zero overdue critical exposures.",
       "control_mappings": {
         "nist_800_53": [
@@ -1045,7 +1078,10 @@
         "Deploy domain-bound FIDO2 or PIV phishing-resistant MFA",
         "Enable number matching, rate limits, and context display if push MFA remains during migration"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/idp_helpdesk_mfa_reset_to_privileged_persistence.yml",
+        "rules/sigma/oauth_new_sensitive_grant_or_device_flow.yml"
+      ],
       "validation": "Audit IdP authentication methods policy to verify push-only MFA is phased out in favor of FIDO2 or PIV for sensitive roles.",
       "control_mappings": {
         "nist_800_53": [
@@ -1088,7 +1124,10 @@
         "Use Group Managed Service Accounts with AES-only Kerberos encryption",
         "Enforce SMB signing, LDAP signing, and EPA while phasing out NTLM"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/directory_unapproved_key_or_enrollment_change.yml",
+        "rules/sigma/ad_dcsync_directory_replication_and_gpo_drift.yml"
+      ],
       "validation": "Inspect directory policy baselines to verify AES-only Kerberos, gMSA usage on SPNs, and mandatory SMB and LDAP signing.",
       "control_mappings": {
         "nist_800_53": [
@@ -1135,7 +1174,9 @@
         "Enforce host-based firewalls blocking workstation-to-workstation SMB, RDP, and WMI",
         "Deploy unique managed local administrator credentials and tiered administration"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/endpoint_unauthorized_rmm_and_lots_tunnel.yml"
+      ],
       "validation": "Test internal firewall segmentation between two authorized test workstations to verify direct SMB, RDP, and WMI connections are dropped.",
       "control_mappings": {
         "nist_800_53": [
@@ -1170,7 +1211,7 @@
       "priority": "P0",
       "mitre_attack": [
         "T1068",
-        "T1562"
+        "T1685"
       ],
       "mechanics": "Loading known-vulnerable signed kernel drivers enables kernel-level tampering to silence endpoint detection sensors.",
       "detection_telemetry": [
@@ -1181,7 +1222,9 @@
         "Enable OS vulnerable driver blocklists and memory integrity controls",
         "Restrict driver installation privileges and enforce Secure Boot"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/virtualization_unapproved_management_change.yml"
+      ],
       "validation": "Audit managed endpoint configuration baselines to confirm Secure Boot, memory integrity, and vulnerable driver blocklists are enabled.",
       "control_mappings": {
         "nist_800_53": [
@@ -1201,7 +1244,10 @@
       },
       "references": [
         "https://attack.mitre.org/techniques/T1068/",
-        "https://attack.mitre.org/techniques/T1562/"
+        "https://attack.mitre.org/techniques/T1685/"
+      ],
+      "legacy_mitre_attack": [
+        "T1562"
       ]
     },
     {
@@ -1225,7 +1271,9 @@
         "Enable hardware-backed credential isolation and Protected Process Light",
         "Eliminate persistent privileged logons on standard workstations"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/ad_dcsync_directory_replication_and_gpo_drift.yml"
+      ],
       "validation": "Verify hardware-backed credential guard and LSASS protection flags across managed endpoints via read-only compliance queries.",
       "control_mappings": {
         "nist_800_53": [
@@ -1367,7 +1415,8 @@
       ],
       "sigma_rules": [
         "rules/sigma/file_backup_truncation_and_deletion_anomaly.yml",
-        "rules/sigma/backup_normalized_size_or_retention_anomaly.yml"
+        "rules/sigma/backup_normalized_size_or_retention_anomaly.yml",
+        "rules/sigma/virtualization_unapproved_management_change.yml"
       ],
       "validation": "Conduct scheduled tabletop and clean-room restore drills verifying immutable backups recover core services within RTO and RPO targets.",
       "control_mappings": {
@@ -1412,7 +1461,10 @@
         "Enforce tenant ID scoping in both service middleware and database row-level security",
         "Derive tenant context strictly from signed server-side session claims"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/edge_response_owner_mismatch.yml",
+        "rules/sigma/async_export_authority_mismatch.yml"
+      ],
       "validation": "Run automated multi-tenant authorization tests in staging confirming Tenant A tokens cannot read or modify Tenant B object IDs.",
       "control_mappings": {
         "nist_800_53": [
@@ -1458,7 +1510,10 @@
         "Pin allowed asymmetric signing algorithms and strictly validate iss, aud, and exp claims",
         "Enforce exact-match OIDC redirect URIs with PKCE and state validation"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/federation_unapproved_trust_delta.yml",
+        "rules/sigma/oauth_new_sensitive_grant_or_device_flow.yml"
+      ],
       "validation": "Execute automated auth unit tests verifying tokens with mismatched audience, expired timestamps, or unapproved algorithms are rejected.",
       "control_mappings": {
         "nist_800_53": [
@@ -1503,7 +1558,10 @@
         "Require IMDSv2 or metadata headers and disable legacy metadata endpoints",
         "Enforce URL allowlists and egress proxies blocking link-local and private IP ranges"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/async_export_authority_mismatch.yml",
+        "rules/sigma/cloud_multicloud_iam_escalation_and_cross_plane_pivot.yml"
+      ],
       "validation": "Run authorized unit tests against URL-fetching components confirming link-local and private IP destinations are blocked before socket connection.",
       "control_mappings": {
         "nist_800_53": [
@@ -1580,7 +1638,8 @@
       ],
       "priority": "P0",
       "mitre_attack": [
-        "T1195.002"
+        "T1195.002",
+        "T1677"
       ],
       "mechanics": "Persistent build runners, untrusted pull-request workflows, or unpinned CI actions allow tampered build steps to steal deployment secrets or poison release artifacts.",
       "detection_telemetry": [
@@ -1592,7 +1651,9 @@
         "Pin third-party CI actions by full commit SHA and require branch protection"
       ],
       "sigma_rules": [
-        "rules/sigma/proc_suspicious_package_postinstall_exec.yml"
+        "rules/sigma/proc_suspicious_package_postinstall_exec.yml",
+        "rules/sigma/release_unapproved_builder_identity.yml",
+        "rules/sigma/mlops_unverified_model_and_data_lineage_tampering.yml"
       ],
       "validation": "Audit repository workflow files and runner configurations to confirm ephemeral isolation, commit-SHA pinning, and required maintainer approvals.",
       "control_mappings": {
@@ -1614,6 +1675,7 @@
       },
       "references": [
         "https://attack.mitre.org/techniques/T1195/",
+        "https://attack.mitre.org/techniques/T1677/",
         "https://owasp.org/www-project-top-10-ci-cd-security-risks/"
       ]
     },
@@ -1636,7 +1698,9 @@
         "Remove DNS records prior to deprovisioning cloud hosting endpoints",
         "Manage DNS zones via version-controlled infrastructure-as-code with drift checks"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/dns_authoritative_zone_or_registrar_takeover.yml"
+      ],
       "validation": "Run authorized read-only DNS zone inventory checks to confirm every active CNAME or alias resolves to an owned, active resource.",
       "control_mappings": {
         "nist_800_53": [
@@ -1722,7 +1786,11 @@
         "Enforce cloud region constraints and strict network boundary isolation for CUI enclaves",
         "Apply mandatory CUI marking, encryption, and egress DLP enforcement"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/connector_destination_boundary_change.yml",
+        "rules/sigma/cloud_cross_account_snapshot_and_kms_share.yml",
+        "rules/sigma/derived_asset_boundary_mismatch.yml"
+      ],
       "validation": "Review cloud organization policies and enclave network routes to confirm non-US regions and unapproved SaaS egress paths are blocked.",
       "control_mappings": {
         "nist_800_53": [
@@ -1768,7 +1836,9 @@
         "Mandate PIV smartcards or FIDO2 security keys for all interactive and privileged logins",
         "Disable fallback to SMS, email, or voice one-time passcodes"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/idp_helpdesk_mfa_reset_to_privileged_persistence.yml"
+      ],
       "validation": "Export IdP user authentication-method posture reports and verify 100 percent of in-scope accounts enforce FIDO2 or PIV.",
       "control_mappings": {
         "nist_800_53": [
@@ -1843,7 +1913,7 @@
       "priority": "P0",
       "mitre_attack": [
         "T1070",
-        "T1562.008"
+        "T1685.002"
       ],
       "mechanics": "Mutable log buckets, insufficient retention windows, or missing cryptographic integrity protections undermine forensic readiness and regulatory auditability.",
       "detection_telemetry": [
@@ -1857,7 +1927,8 @@
       "sigma_rules": [
         "rules/sigma/cloud_gcp_iam_and_audit_log_sink_tampering.yml",
         "rules/sigma/proc_edr_monitoring_termination_and_log_clearing.yml",
-        "rules/sigma/win_event_log_clear_and_monitoring_service_stop.yml"
+        "rules/sigma/win_event_log_clear_and_monitoring_service_stop.yml",
+        "rules/sigma/audit_class_reconciliation_failure.yml"
       ],
       "validation": "Verify archive bucket retention locks are active in compliance mode and confirm log delivery continuity from all in-scope tiers.",
       "control_mappings": {
@@ -1878,7 +1949,11 @@
       },
       "references": [
         "https://attack.mitre.org/techniques/T1070/",
+        "https://attack.mitre.org/techniques/T1685/002/",
         "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ],
+      "legacy_mitre_attack": [
+        "T1562.008"
       ]
     },
     {
@@ -1901,7 +1976,10 @@
         "Generate SPDX or CycloneDX SBOMs and SLSA provenance attestations in CI",
         "Require cryptographic signature verification before production deployment"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/release_unapproved_builder_identity.yml",
+        "rules/sigma/mlops_unverified_model_and_data_lineage_tampering.yml"
+      ],
       "validation": "Verify release artifacts include verifiable SLSA provenance and SBOM metadata and confirm deployment gates reject unsigned builds.",
       "control_mappings": {
         "nist_800_53": [
@@ -1945,7 +2023,9 @@
         "Enforce zero-trust microsegmentation with mTLS between sensitive workloads",
         "Replace standing vendor access with time-bound, ticket-approved JIT sessions"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/saas_scim_connector_privileged_mutation.yml"
+      ],
       "validation": "Audit east-west network policies and vendor identity inventories to verify default-deny service communication and zero standing vendor admin accounts.",
       "control_mappings": {
         "nist_800_53": [
@@ -1980,10 +2060,13 @@
       ],
       "priority": "P0",
       "mitre_attack": [
+        "T1698",
+        "T1699",
+        "T1700",
         "T1059",
         "T1567"
       ],
-      "mechanics": "Untrusted text inside retrieved documents or user inputs steers LLM-connected tools into invoking unauthorized actions or leaking sensitive context. ATT&CK mapping is approximate because ATT&CK does not natively model LLM prompt injection.",
+      "mechanics": "Untrusted text inside retrieved documents, tool outputs, or user inputs steers LLM-connected agents into indirect prompt injection (T1698), unauthorized tool invocation (T1699), persistent memory poisoning, or AI-enabled data exfiltration (T1700).",
       "detection_telemetry": [
         "AI gateway and tool-invocation audit logs tracking sensitive parameter flows",
         "Egress DLP and policy-engine alerts on unapproved tool destinations"
@@ -1992,7 +2075,10 @@
         "Apply least-privilege tool scoping, human approval for sensitive writes, and output filtering",
         "Enforce strict tenant isolation and egress allowlists on AI tool runtimes"
       ],
-      "sigma_rules": [],
+      "sigma_rules": [
+        "rules/sigma/ai_agent_untrusted_durable_write_and_protected_sink.yml",
+        "rules/sigma/mlops_unverified_model_and_data_lineage_tampering.yml"
+      ],
       "validation": "Run benign policy-conformance tests in staging confirming untrusted content cannot invoke privileged write or external egress tools without explicit approval.",
       "control_mappings": {
         "nist_800_53": [
@@ -2012,9 +2098,837 @@
         ]
       },
       "references": [
+        "https://attack.mitre.org/techniques/T1698/",
+        "https://attack.mitre.org/techniques/T1699/",
+        "https://attack.mitre.org/techniques/T1700/",
         "https://genai.owasp.org/llm-top-10/",
         "https://www.nist.gov/itl/ai-risk-management-framework"
       ]
+    },
+    {
+      "id": "DEF-045",
+      "title": "Unauthorized Mailbox Delegation and External Forwarding Abuse",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1098.002",
+        "T1114.003"
+      ],
+      "mechanics": "Compromised or misconfigured mail accounts add hidden delegates, inbox rules, or automatic external forwarding targets to silently copy sensitive messages and password-reset flows.",
+      "detection_telemetry": [
+        "Mail service audit logs for mailbox delegation, transport rules, and external forwarding changes",
+        "Alert correlation comparing newly added delegates against approved IT change tickets"
+      ],
+      "preventive_controls": [
+        "Disable automatic external email forwarding tenant-wide except for explicitly approved gateways",
+        "Require administrative review and periodic recertification of mailbox delegate permissions"
+      ],
+      "sigma_rules": [
+        "rules/sigma/mail_unauthorized_delegation_or_external_forwarding.yml"
+      ],
+      "validation": "Audit tenant mail transport and mailbox-forwarding policies to confirm automatic external forwarding is blocked and unauthorized delegate alerts trigger on synthetic audit records.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-3",
+          "AC-4"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.2",
+          "AC.L2-3.1.3"
+        ],
+        "fedramp_high": [
+          "AC-3",
+          "AC-4"
+        ],
+        "cisa_zero_trust": [
+          "Identity",
+          "Data"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1098/002/",
+        "https://attack.mitre.org/techniques/T1114/003/"
+      ]
+    },
+    {
+      "id": "DEF-046",
+      "title": "Directory Replication Privilege Misuse (DCSync)",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1003.006"
+      ],
+      "mechanics": "Principals granted directory replication rights outside domain controllers invoke replication APIs to extract credential material without touching local LSASS memory.",
+      "detection_telemetry": [
+        "Domain controller security logs (Event ID 4662) for DS-Replication-Get-Changes-All requests from non-DC hosts",
+        "Active Directory ACL change logs (Event ID 5136) modifying replication permissions on domain objects"
+      ],
+      "preventive_controls": [
+        "Restrict directory replication permissions exclusively to Domain Controllers and approved Tier-0 sync accounts",
+        "Monitor and alert immediately on any ACL modification granting replication rights"
+      ],
+      "sigma_rules": [
+        "rules/sigma/ad_dcsync_directory_replication_and_gpo_drift.yml"
+      ],
+      "validation": "Run read-only Active Directory ACL audits confirming zero non-Tier-0 principals hold DS-Replication-Get-Changes-All or DS-Replication-Get-Changes-In-Filtered-Set.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-6",
+          "AU-6"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.5",
+          "AU.L2-3.3.1"
+        ],
+        "fedramp_high": [
+          "AC-6",
+          "IA-5"
+        ],
+        "cisa_zero_trust": [
+          "Identity",
+          "Visibility and Analytics"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1003/006/",
+        "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ]
+    },
+    {
+      "id": "DEF-047",
+      "title": "Group Policy and Endpoint Fleet Policy Drift",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1484.001"
+      ],
+      "mechanics": "Unauthorized edits to Active Directory Group Policy Objects, MDM profiles, or configuration-management baselines disable security controls or push rogue scheduled tasks across fleets.",
+      "detection_telemetry": [
+        "Directory audit logs (Event IDs 5136, 5137, 5141) tracking GPO edits and link changes",
+        "MDM and fleet configuration-management diff telemetry comparing policy versions against approved change records"
+      ],
+      "preventive_controls": [
+        "Require dual-party review, version control, and staged ring rollout for all GPO and MDM policy updates",
+        "Restrict GPO edit and link privileges strictly to Tier-0 administrative roles"
+      ],
+      "sigma_rules": [
+        "rules/sigma/ad_dcsync_directory_replication_and_gpo_drift.yml"
+      ],
+      "validation": "Compare live GPO and MDM policy versions against approved infrastructure-as-code baselines and verify unapproved drift generates an alert.",
+      "control_mappings": {
+        "nist_800_53": [
+          "CM-3",
+          "CM-6"
+        ],
+        "cmmc_2": [
+          "CM.L2-3.4.3",
+          "CM.L2-3.4.1"
+        ],
+        "fedramp_high": [
+          "CM-3",
+          "CM-6"
+        ],
+        "cisa_zero_trust": [
+          "Device",
+          "Identity"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1484/001/",
+        "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ]
+    },
+    {
+      "id": "DEF-048",
+      "title": "Orphaned Identities, SCIM Deprovisioning Failure, and Non-Human Identity Sprawl",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1078",
+        "T1552",
+        "T1098.001"
+      ],
+      "mechanics": "Failed SCIM deprovisioning leaves departed user accounts active in downstream apps, while unowned service accounts, API keys, and bot tokens persist indefinitely outside interactive MFA.",
+      "detection_telemetry": [
+        "SCIM provisioning failure logs and HR-to-IdP-to-SaaS reconciliation diffs",
+        "Non-human identity (NHI) inventory telemetry tracking credential age, owner status, and anomalous API behavior"
+      ],
+      "preventive_controls": [
+        "Continuously reconcile authoritative HR disablement against downstream SaaS and cloud memberships",
+        "Maintain a centralized NHI registry requiring accountable owners, short-lived workload federation, and automated expiry"
+      ],
+      "sigma_rules": [
+        "rules/sigma/saas_scim_connector_privileged_mutation.yml"
+      ],
+      "validation": "Run read-only identity reconciliation verifying zero terminated accounts retain active app grants and every production NHI carries an owner and rotation policy.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-2",
+          "IA-5"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.1",
+          "IA.L2-3.5.10"
+        ],
+        "fedramp_high": [
+          "AC-2",
+          "IA-5"
+        ],
+        "cisa_zero_trust": [
+          "Identity",
+          "Visibility and Analytics"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1078/",
+        "https://attack.mitre.org/techniques/T1098/001/"
+      ]
+    },
+    {
+      "id": "DEF-049",
+      "title": "Privileged Access Exceptions Without Expiry or Review",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1548.005",
+        "T1078.004"
+      ],
+      "mechanics": "Break-glass role elevations, MFA exemptions, and temporary admin grants created during incidents remain permanently active when expiry enforcement and out-of-band review are absent.",
+      "detection_telemetry": [
+        "Privileged identity management activation and expiry audit logs",
+        "Conditional-access policy exclusion diffs and break-glass account sign-in alerts"
+      ],
+      "preventive_controls": [
+        "Enforce mandatory automated TTL expiration on all JIT elevations and policy exemptions",
+        "Require dual approval and independent post-use review for every break-glass or emergency exception"
+      ],
+      "sigma_rules": [
+        "rules/sigma/idp_helpdesk_mfa_reset_to_privileged_persistence.yml"
+      ],
+      "validation": "Audit privileged role assignments and conditional-access exclusion groups to confirm zero standing non-expiring exceptions exist.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-2",
+          "AC-6"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.5",
+          "AC.L2-3.1.7"
+        ],
+        "fedramp_high": [
+          "AC-2",
+          "AC-6"
+        ],
+        "cisa_zero_trust": [
+          "Identity"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1548/005/",
+        "https://www.cisa.gov/zero-trust-maturity-model"
+      ]
+    },
+    {
+      "id": "DEF-050",
+      "title": "Unauthorized Signed RMM Tools and Living-off-the-Trusted-Site (LOTS) C2",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1219",
+        "T1102"
+      ],
+      "mechanics": "Adversaries install legitimately signed remote monitoring and management (RMM) agents, reverse-tunnel binaries, or SaaS-hosted C2 channels to maintain persistent remote control without triggering malware signatures.",
+      "detection_telemetry": [
+        "Endpoint process and installer telemetry for unapproved RMM binaries and reverse-tunnel utilities",
+        "DNS and egress proxy logs flagging newly observed RMM management tenants or tunnel relay domains"
+      ],
+      "preventive_controls": [
+        "Enforce an explicit software allowlist restricting RMM tools to approved publishers and corporate management tenants",
+        "Block unapproved RMM domains and generic reverse-tunnel services at protective DNS and egress proxies"
+      ],
+      "sigma_rules": [
+        "rules/sigma/endpoint_unauthorized_rmm_and_lots_tunnel.yml"
+      ],
+      "validation": "Audit endpoint software inventories and DNS filter rules to confirm only the approved corporate RMM tenant is permitted and unapproved RMM binaries are blocked.",
+      "control_mappings": {
+        "nist_800_53": [
+          "CM-7",
+          "SC-7"
+        ],
+        "cmmc_2": [
+          "CM.L2-3.4.8",
+          "SC.L2-3.13.1"
+        ],
+        "fedramp_high": [
+          "CM-7",
+          "SC-7"
+        ],
+        "cisa_zero_trust": [
+          "Device",
+          "Network"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1219/",
+        "https://attack.mitre.org/techniques/T1102/",
+        "https://www.cisa.gov/resources-tools/resources/protecting-against-malicious-use-remote-monitoring-and-management-software"
+      ]
+    },
+    {
+      "id": "DEF-051",
+      "title": "Kubernetes RBAC Escalation, Service-Account Token Theft, and Container Escape",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1611",
+        "T1552.007",
+        "T1098.006"
+      ],
+      "mechanics": "Over-broad Kubernetes RBAC permissions, automounted projected service-account tokens, or privileged hostPath containers enable cluster-admin takeover and escape to underlying worker nodes.",
+      "detection_telemetry": [
+        "Kubernetes API audit logs for RoleBinding/ClusterRoleBinding creation, pods/exec, impersonation, and secret reads",
+        "Node-level eBPF/runtime telemetry for privileged container launches, host namespace mounts, and unexpected host access"
+      ],
+      "preventive_controls": [
+        "Enforce Kubernetes Pod Security Standards (restricted profile) and deny hostPath/hostPID/privileged pods",
+        "Disable default service-account token automounting and continuously audit RBAC escalation verbs"
+      ],
+      "sigma_rules": [
+        "rules/sigma/k8s_rbac_escape_and_workload_identity_drift.yml"
+      ],
+      "validation": "Submit a benign privileged or hostPath test pod manifest to staging admission controllers and confirm rejection, alongside read-only RBAC privilege audits.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-6",
+          "SC-39"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.5",
+          "CM.L2-3.4.6"
+        ],
+        "fedramp_high": [
+          "AC-6",
+          "SC-39"
+        ],
+        "cisa_zero_trust": [
+          "Application and Workload",
+          "Identity"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1611/",
+        "https://attack.mitre.org/techniques/T1098/006/",
+        "https://kubernetes.io/docs/concepts/security/pod-security-standards/"
+      ]
+    },
+    {
+      "id": "DEF-052",
+      "title": "Multi-Cloud IAM Privilege Escalation Primitives (PassRole, actAs, Managed Identity)",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1098.003",
+        "T1548.005",
+        "T1078.004"
+      ],
+      "mechanics": "Cloud-native delegation primitives such as AWS iam:PassRole combined with compute launch, GCP iam.serviceAccounts.actAs, and Azure Managed Identity or Graph AppRole assignments allow indirect privilege escalation across planes.",
+      "detection_telemetry": [
+        "Multi-cloud control-plane audit logs (CloudTrail, GCP Audit Logs, Azure Activity/Entra) for delegation and role-chaining events",
+        "Continuous IAM attack-path graph analysis tracking transitive privilege elevation routes"
+      ],
+      "preventive_controls": [
+        "Enforce permission boundaries, AWS SCPs, GCP Organization Policies, and Azure Policy constraining PassRole/actAs targets",
+        "Separate compute/serverless deployment roles from high-privilege identity administration"
+      ],
+      "sigma_rules": [
+        "rules/sigma/cloud_multicloud_iam_escalation_and_cross_plane_pivot.yml"
+      ],
+      "validation": "Run read-only multi-cloud IAM attack-path audits confirming zero unapproved principals can assume or pass Tier-0 cloud administrative roles.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-6",
+          "AC-5"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.5",
+          "AC.L2-3.1.4"
+        ],
+        "fedramp_high": [
+          "AC-6",
+          "AC-5"
+        ],
+        "cisa_zero_trust": [
+          "Identity",
+          "Visibility and Analytics"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1098/003/",
+        "https://attack.mitre.org/techniques/T1548/005/"
+      ]
+    },
+    {
+      "id": "DEF-053",
+      "title": "Malicious or Ownership-Transferred Browser Extensions (In-Browser Session Hijacking)",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1176",
+        "T1185"
+      ],
+      "mechanics": "Unvetted or silently acquired browser extensions execute inside the legitimate browser process with broad host permissions, reading DOM secrets and hijacking live authenticated SaaS sessions after FIDO2 sign-in.",
+      "detection_telemetry": [
+        "Managed browser extension inventory diffs and manifest permission-escalation telemetry on auto-update",
+        "Endpoint and proxy telemetry for unexpected outbound requests originating from browser extension contexts"
+      ],
+      "preventive_controls": [
+        "Enforce deny-by-default enterprise browser extension allowlists pinning approved extension IDs and versions",
+        "Block extensions requesting broad host permissions or cookie/webRequest interception on corporate apps"
+      ],
+      "sigma_rules": [],
+      "validation": "Audit enterprise browser management policies to confirm extension installation is deny-by-default and high-risk host permissions are blocked.",
+      "control_mappings": {
+        "nist_800_53": [
+          "CM-7",
+          "SC-23"
+        ],
+        "cmmc_2": [
+          "CM.L2-3.4.8"
+        ],
+        "fedramp_high": [
+          "CM-7",
+          "SC-23"
+        ],
+        "cisa_zero_trust": [
+          "Device",
+          "Application and Workload"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1176/",
+        "https://attack.mitre.org/techniques/T1185/"
+      ]
+    },
+    {
+      "id": "DEF-054",
+      "title": "Modern API Logic Gaps: GraphQL, gRPC, BOPLA, TOCTOU, and Business Event Replay",
+      "scopes": [
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1190",
+        "T1530"
+      ],
+      "mechanics": "Broken Object Property Level Authorization (mass assignment), unrestricted GraphQL batching/introspection, exposed gRPC reflection, race-condition TOCTOU flaws, and duplicate business-event replay bypass standard endpoint auth checks. ATT&CK mapping is approximate for API business-logic and idempotency faults.",
+      "detection_telemetry": [
+        "API gateway and application telemetry for duplicate idempotency keys, abnormal GraphQL depth/cost, and rejected mass-assignment fields",
+        "Transactional audit logs flagging duplicate settlement or state transitions for a single immutable event ID"
+      ],
+      "preventive_controls": [
+        "Enforce strict allowlisted DTO schemas, disable GraphQL/gRPC introspection in production, and apply query complexity budgets",
+        "Enforce tenant-scoped idempotency keys and atomic database transactions for all state-changing operations"
+      ],
+      "sigma_rules": [
+        "rules/sigma/edge_response_owner_mismatch.yml"
+      ],
+      "validation": "Run authorized staging API tests confirming unexpected object properties are rejected, GraphQL depth limits trigger, and replayed event IDs execute at most once.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-3",
+          "SI-10"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.2",
+          "SI.L2-3.14.1"
+        ],
+        "fedramp_high": [
+          "AC-3",
+          "SI-10"
+        ],
+        "cisa_zero_trust": [
+          "Application and Workload",
+          "Data"
+        ]
+      },
+      "references": [
+        "https://owasp.org/API-Security/",
+        "https://attack.mitre.org/techniques/T1190/"
+      ]
+    },
+    {
+      "id": "DEF-055",
+      "title": "Database Snapshot-Independent Bulk Collection and Native Export Abuse",
+      "scopes": [
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1213.006"
+      ],
+      "mechanics": "Compromised service accounts or analytics identities run native database bulk-export utilities (COPY, UNLOAD, bcp, pg_dump, BigQuery export) to extract full tables without creating cloud volume snapshots.",
+      "detection_telemetry": [
+        "Database-native audit logs capturing bulk export commands, full-table scans, and rows-returned anomalies by principal",
+        "Correlation between database export jobs, data classification tags, and outbound storage destinations"
+      ],
+      "preventive_controls": [
+        "Separate bulk export privileges from normal application query roles and require explicit approval for export jobs",
+        "Restrict database export destinations to organization-owned encrypted buckets with egress VPC Service Controls"
+      ],
+      "sigma_rules": [
+        "rules/sigma/async_export_authority_mismatch.yml"
+      ],
+      "validation": "Verify application database roles cannot execute native bulk-export commands and confirm bulk-query audit logging is enabled in staging.",
+      "control_mappings": {
+        "nist_800_53": [
+          "AC-6",
+          "AU-2"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.5",
+          "AU.L2-3.3.1"
+        ],
+        "fedramp_high": [
+          "AC-6",
+          "AU-2"
+        ],
+        "cisa_zero_trust": [
+          "Data",
+          "Visibility and Analytics"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1213/006/",
+        "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ]
+    },
+    {
+      "id": "DEF-056",
+      "title": "Cross-Tenant Shared Cache, Search Index, and Vector-DB Isolation Failures",
+      "scopes": [
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1530",
+        "T1190"
+      ],
+      "mechanics": "Shared Redis/Memcached key collisions, missing tenant filters in OpenSearch or vector-database RAG retrieval, or shared data encryption keys leak one tenant's context to another outside relational RLS. ATT&CK mapping is approximate for secondary-store tenant isolation flaws.",
+      "detection_telemetry": [
+        "Cache, search, and vector-DB query audit logs validating mandatory tenant namespace prefixes and response-owner labels",
+        "KMS decryption audit telemetry verifying per-tenant encryption context alignment"
+      ],
+      "preventive_controls": [
+        "Enforce mandatory server-derived tenant namespaces/indexes in caches, search engines, and vector databases",
+        "Apply per-tenant KMS encryption contexts so a query bug cannot decrypt another tenant's ciphertext"
+      ],
+      "sigma_rules": [
+        "rules/sigma/edge_response_owner_mismatch.yml"
+      ],
+      "validation": "Execute staging multi-tenant cache and vector-search tests confirming Tenant A queries never retrieve cached or embedded objects owned by Tenant B.",
+      "control_mappings": {
+        "nist_800_53": [
+          "SC-4",
+          "SC-28"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.2",
+          "SC.L2-3.13.16"
+        ],
+        "fedramp_high": [
+          "SC-4",
+          "SC-28"
+        ],
+        "cisa_zero_trust": [
+          "Data",
+          "Application and Workload"
+        ]
+      },
+      "references": [
+        "https://owasp.org/API-Security/",
+        "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ]
+    },
+    {
+      "id": "DEF-057",
+      "title": "Secrets and CUI Sprawl in Chat, Ticketing, CI Logs, and Observability Pipelines",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1552.001",
+        "T1213"
+      ],
+      "mechanics": "Bearer tokens, customer PII, and CUI markings leak into Slack/Teams channels, issue trackers, CI console output, APM traces, and crash dumps accessible to broad internal groups or commercial SaaS processors.",
+      "detection_telemetry": [
+        "Continuous DLP and secret-scanning alerts across collaboration chat, ticketing systems, CI logs, and APM pipelines",
+        "Derived-artifact boundary audits detecting marked data entering non-accredited observability tiers"
+      ],
+      "preventive_controls": [
+        "Enforce ingestion-time secret and CUI redaction filters across logging, CI, and APM telemetry pipelines",
+        "Automate secret revocation and quarantine workflows when credentials or marked data appear in chat or tickets"
+      ],
+      "sigma_rules": [
+        "rules/sigma/derived_asset_boundary_mismatch.yml"
+      ],
+      "validation": "Submit synthetic canary tokens through staging CI logs and observability collectors to verify ingestion-time redaction strips them before indexing.",
+      "control_mappings": {
+        "nist_800_53": [
+          "IA-5",
+          "AC-4"
+        ],
+        "cmmc_2": [
+          "AC.L2-3.1.3",
+          "IA.L2-3.5.10"
+        ],
+        "fedramp_high": [
+          "IA-5",
+          "AC-4"
+        ],
+        "cisa_zero_trust": [
+          "Data",
+          "Visibility and Analytics"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1552/001/",
+        "https://attack.mitre.org/techniques/T1213/"
+      ]
+    },
+    {
+      "id": "DEF-058",
+      "title": "Authoritative DNS Registrar/Zone Takeover, BGP/RPKI Hijacking, and Email Auth Spoofing",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1584.001",
+        "T1584.002",
+        "T1557"
+      ],
+      "mechanics": "Compromised registrar accounts, unauthorized authoritative nameserver edits, unauthenticated BGP routes, or weak DMARC/CAA records enable traffic redirection, fraudulent TLS certificate issuance, and domain spoofing.",
+      "detection_telemetry": [
+        "Authoritative DNS zone, registrar lock, and NS/MX/TXT/CAA change audit alerts",
+        "Certificate Transparency and BGP/RPKI route-origin monitoring alerts"
+      ],
+      "preventive_controls": [
+        "Enable registrar registry-lock with hardware FIDO2 multi-party approval, DNSSEC, and strict CAA records",
+        "Publish RPKI ROAs for owned IP prefixes and enforce DMARC p=reject with DKIM and MTA-STS"
+      ],
+      "sigma_rules": [
+        "rules/sigma/dns_authoritative_zone_or_registrar_takeover.yml"
+      ],
+      "validation": "Audit domain registrar locks, DNSSEC/CAA records, RPKI ROA validity, and DMARC p=reject enforcement across all owned production domains.",
+      "control_mappings": {
+        "nist_800_53": [
+          "SC-20",
+          "SC-7"
+        ],
+        "cmmc_2": [
+          "SC.L2-3.13.1"
+        ],
+        "fedramp_high": [
+          "SC-20",
+          "SC-21"
+        ],
+        "cisa_zero_trust": [
+          "Network",
+          "Visibility and Analytics"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1584/001/",
+        "https://attack.mitre.org/techniques/T1584/002/",
+        "https://www.cisa.gov/resources-tools/resources/binding-operational-directive-18-01"
+      ]
+    },
+    {
+      "id": "DEF-059",
+      "title": "Service-Dependency and Single-Tenant Resource Exhaustion Contention",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1499.003"
+      ],
+      "mechanics": "A single tenant or failing downstream dependency saturates shared connection pools, worker queues, or retry loops, causing cascading availability loss across unrelated tenants.",
+      "detection_telemetry": [
+        "Per-tenant queue depth, saturation, retry amplification, and bulkhead rejection metrics",
+        "Service-dependency circuit-breaker and latency SLA degradation alerts"
+      ],
+      "preventive_controls": [
+        "Enforce per-tenant resource bulkheads, fair-share queue scheduling, and bounded exponential retry budgets",
+        "Isolate critical control-plane and high-assurance workloads from noisy commercial tenant pools"
+      ],
+      "sigma_rules": [],
+      "validation": "Run authorized staging load tests confirming a single tenant hitting its quota triggers local throttling without degrading sibling tenant latency.",
+      "control_mappings": {
+        "nist_800_53": [
+          "SC-5",
+          "SC-6"
+        ],
+        "cmmc_2": [
+          "SC.L2-3.13.1"
+        ],
+        "fedramp_high": [
+          "SC-5",
+          "SC-6"
+        ],
+        "cisa_zero_trust": [
+          "Application and Workload",
+          "Network"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1499/003/",
+        "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      ]
+    },
+    {
+      "id": "DEF-060",
+      "title": "Recovery Lockout Despite Intact Backups (Restore Authorization and KMS Key Lockout)",
+      "scopes": [
+        "network",
+        "customer",
+        "usg"
+      ],
+      "priority": "P0",
+      "mitre_attack": [
+        "T1490"
+      ],
+      "mechanics": "Even when immutable WORM backup objects remain intact, revoking restore-role entitlements, scheduling KMS key destruction, or locking out recovery identities prevents timely restoration during an incident.",
+      "detection_telemetry": [
+        "KMS key schedule-deletion, disablement, and policy-lockout audit alerts",
+        "Backup vault restore-identity IAM change alerts and clean-room restore drill failure logs"
+      ],
+      "preventive_controls": [
+        "Separate backup storage, KMS recovery key, and primary corporate IdP administrative planes",
+        "Protect recovery KMS keys with mandatory waiting periods, multi-party deletion approval, and out-of-band break-glass credentials"
+      ],
+      "sigma_rules": [
+        "rules/sigma/cloud_cross_account_snapshot_and_kms_share.yml",
+        "rules/sigma/virtualization_unapproved_management_change.yml"
+      ],
+      "validation": "Execute clean-room restore drills using independent recovery identities to verify backup decryptability and restore authorization without relying on primary corporate directory availability.",
+      "control_mappings": {
+        "nist_800_53": [
+          "CP-9",
+          "CP-10",
+          "SC-12"
+        ],
+        "cmmc_2": [
+          "IR.L2-3.6.1",
+          "SC.L2-3.13.10"
+        ],
+        "fedramp_high": [
+          "CP-9",
+          "CP-10",
+          "SC-12"
+        ],
+        "cisa_zero_trust": [
+          "Data",
+          "Identity"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1490/",
+        "https://www.cisa.gov/stopransomware"
+      ]
+    },
+    {
+      "id": "DEF-061",
+      "title": "Physical, Removable-Media, and Hardware-Interface Interdiction (USB HID, DMA, Evil Maid)",
+      "scopes": [
+        "network",
+        "usg"
+      ],
+      "priority": "P1",
+      "mitre_attack": [
+        "T1200",
+        "T1091",
+        "T1542"
+      ],
+      "mechanics": "Unauthorized USB HID keystroke injectors, Thunderbolt/PCIe DMA interfaces, removable storage media, or pre-boot physical tampering bypass software-only network and identity controls on sensitive endpoints.",
+      "detection_telemetry": [
+        "Endpoint device-control logs for newly attached USB HID, storage, or PCIe/Thunderbolt devices",
+        "Measured boot (TPM/PCR) attestation drift alerts and chassis-intrusion hardware telemetry"
+      ],
+      "preventive_controls": [
+        "Enforce USB device-class allowlisting, Kernel DMA Protection (IOMMU), and TPM 2.0 full-disk encryption with pre-boot PIN",
+        "Apply tamper-evident hardware supply-chain and travel procedures for privileged and USG endpoints"
+      ],
+      "sigma_rules": [],
+      "validation": "Audit managed endpoint baselines to confirm Kernel DMA Protection, TPM-bound full-disk encryption, Secure Boot, and USB storage restrictions are active.",
+      "control_mappings": {
+        "nist_800_53": [
+          "MP-7",
+          "PE-3",
+          "SI-7"
+        ],
+        "cmmc_2": [
+          "MP.L2-3.8.7",
+          "PE.L2-3.10.1"
+        ],
+        "fedramp_high": [
+          "MP-7",
+          "PE-3",
+          "SI-7"
+        ],
+        "cisa_zero_trust": [
+          "Device"
+        ]
+      },
+      "references": [
+        "https://attack.mitre.org/techniques/T1200/",
+        "https://attack.mitre.org/techniques/T1091/",
+        "https://attack.mitre.org/techniques/T1542/"
+      ]
     }
-  ]
+  ],
+  "taxonomy_version": "Enterprise ATT&CK 20.2"
 }

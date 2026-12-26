@@ -1,0 +1,56 @@
+{
+  "title": "Edge Appliance Unattested Admin Session or Out-of-Window Config Drift",
+  "id": "cf5f8bfd-72b5-4fd6-9c53-6c7509c4cd7f",
+  "status": "experimental",
+  "description": "Detects administrative logins, local admin creation, configuration changes, or firmware integrity drift on edge VPN, firewall, or perimeter appliances lacking managed-device attestation outside approved maintenance windows.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1133/",
+    "https://attack.mitre.org/techniques/T1556/004/",
+    "https://attack.mitre.org/techniques/T1090/002/",
+    "https://attack.mitre.org/techniques/T1021/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.initial_access",
+    "attack.persistence",
+    "attack.lateral_movement",
+    "attack.t1133",
+    "attack.t1556.004",
+    "attack.t1090.002",
+    "attack.t1021"
+  ],
+  "logsource": {
+    "product": "network_edge",
+    "service": "appliance_and_vpn_audit"
+  },
+  "detection": {
+    "selection_admin_or_config": {
+      "EventType": [
+        "appliance_config_changed",
+        "local_admin_created",
+        "vpn_admin_login",
+        "firmware_integrity_drift"
+      ]
+    },
+    "selection_unattested": {
+      "DeviceAttestation": [
+        "missing",
+        "failed",
+        "unmanaged"
+      ],
+      "MaintenanceWindowApproved": "false"
+    },
+    "condition": "selection_admin_or_config and selection_unattested"
+  },
+  "falsepositives": [
+    "Emergency break-glass appliance recovery executed from an out-of-band console prior to ticket linkage"
+  ],
+  "level": "critical",
+  "fields": [
+    "ApplianceId",
+    "EventType",
+    "DeviceAttestation",
+    "SourceIp"
+  ]
+}

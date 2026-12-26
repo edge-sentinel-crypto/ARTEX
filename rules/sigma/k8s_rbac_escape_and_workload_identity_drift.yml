@@ -1,0 +1,70 @@
+{
+  "title": "Kubernetes RBAC Escalation, Privileged Pod Escape, or Workload Identity Drift",
+  "id": "3deeaf55-e376-4f70-9577-7b904ac6e021",
+  "status": "experimental",
+  "description": "Detects Kubernetes API audit events creating cluster-admin bindings, modifying cloud workload-identity service-account annotations, or launching privileged/hostPID/hostPath containers. Requires Request or RequestResponse audit policy with RequestObjectText normalization.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1611/",
+    "https://attack.mitre.org/techniques/T1552/007/",
+    "https://attack.mitre.org/techniques/T1098/006/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.privilege_escalation",
+    "attack.persistence",
+    "attack.credential_access",
+    "attack.t1611",
+    "attack.t1552.007",
+    "attack.t1098.006"
+  ],
+  "logsource": {
+    "product": "kubernetes",
+    "service": "audit"
+  },
+  "detection": {
+    "selection_rbac_or_binding": {
+      "verb": [
+        "create",
+        "patch",
+        "update"
+      ],
+      "objectRef.resource": [
+        "clusterrolebindings",
+        "rolebindings",
+        "serviceaccounts"
+      ],
+      "RequestObjectText|contains": [
+        "cluster-admin",
+        "iam.gke.io/gcp-service-account",
+        "eks.amazonaws.com/role-arn",
+        "azure.workload.identity/client-id"
+      ]
+    },
+    "selection_priv_escape": {
+      "verb": [
+        "create"
+      ],
+      "objectRef.resource": [
+        "pods",
+        "pods/exec"
+      ],
+      "RequestObjectText|contains": [
+        "\"privileged\":true",
+        "\"hostPID\":true",
+        "hostPath"
+      ]
+    },
+    "condition": "selection_rbac_or_binding or selection_priv_escape"
+  },
+  "falsepositives": [
+    "Approved GitOps controllers deploying cluster-level CNI, CSI, or observability DaemonSets"
+  ],
+  "level": "critical",
+  "fields": [
+    "verb",
+    "objectRef.resource",
+    "objectRef.namespace",
+    "user.username"
+  ]
+}

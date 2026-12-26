@@ -1,0 +1,53 @@
+{
+  "title": "Unverified Helpdesk MFA Reset, Recovery Exception, or CA Exclusion",
+  "id": "5fa63685-b312-4e1b-99cd-c8ad43d46380",
+  "status": "experimental",
+  "description": "Detects IT helpdesk MFA resets, Temporary Access Pass issuance, recovery exceptions, new factor enrollments, or conditional-access exclusions recorded without independent identity proofing.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1684/001/",
+    "https://attack.mitre.org/techniques/T1556/006/",
+    "https://attack.mitre.org/techniques/T1098/005/",
+    "https://attack.mitre.org/techniques/T1078/004/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.initial_access",
+    "attack.persistence",
+    "attack.defense_evasion",
+    "attack.t1684.001",
+    "attack.t1556.006",
+    "attack.t1098.005",
+    "attack.t1078.004"
+  ],
+  "logsource": {
+    "product": "identity_provider",
+    "service": "recovery_and_mfa_audit"
+  },
+  "detection": {
+    "selection_recovery_action": {
+      "EventType": [
+        "mfa_reset",
+        "tap_issued",
+        "recovery_exception",
+        "factor_enrolled",
+        "conditional_access_exclusion_added"
+      ]
+    },
+    "selection_weak_verification": {
+      "IndependentProofVerified": "false"
+    },
+    "condition": "selection_recovery_action and selection_weak_verification"
+  },
+  "falsepositives": [
+    "Legacy helpdesk workflows undergoing migration to documented callback or manager-approved proofing"
+  ],
+  "level": "critical",
+  "fields": [
+    "SubjectId",
+    "RequesterId",
+    "ApproverId",
+    "EventType",
+    "TicketId"
+  ]
+}

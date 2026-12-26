@@ -1,0 +1,65 @@
+{
+  "title": "AI Agent Tainted Durable Memory Write or Unapproved Protected Data Sink",
+  "id": "6ec7cd4e-30e3-4553-b994-cf4fa7f1794f",
+  "status": "experimental",
+  "description": "Detects AI agent sessions tainted by untrusted external content writing to persistent memory, shared RAG indexes, or tool configurations, as well as unapproved writes of restricted data to external MCP or webhook sinks. Uses normalized AI gateway audit fields.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1698/",
+    "https://attack.mitre.org/techniques/T1699/",
+    "https://attack.mitre.org/techniques/T1700/",
+    "https://attack.mitre.org/techniques/T1567/004/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.execution",
+    "attack.impact",
+    "attack.exfiltration",
+    "attack.t1698",
+    "attack.t1699",
+    "attack.t1700",
+    "attack.t1567.004"
+  ],
+  "logsource": {
+    "product": "ai_gateway",
+    "service": "agent_audit"
+  },
+  "detection": {
+    "selection_tainted_memory_write": {
+      "TaintLabel": [
+        "untrusted_external",
+        "untrusted_tool_desc",
+        "external_email"
+      ],
+      "Action": [
+        "memory_write",
+        "rag_index_upsert",
+        "tool_config_update"
+      ]
+    },
+    "selection_protected_sink": {
+      "DataClassification": [
+        "restricted",
+        "cui",
+        "confidential"
+      ],
+      "DestinationClass": [
+        "external_webhook",
+        "unapproved_mcp_sink",
+        "public_endpoint"
+      ],
+      "ApprovalBound": "false"
+    },
+    "condition": "selection_tainted_memory_write or selection_protected_sink"
+  },
+  "falsepositives": [
+    "Approved human-in-the-loop ingestion pipelines summarizing vetted external documents into isolated sandbox indexes"
+  ],
+  "level": "critical",
+  "fields": [
+    "SessionId",
+    "TaintLabel",
+    "Action",
+    "DestinationClass"
+  ]
+}

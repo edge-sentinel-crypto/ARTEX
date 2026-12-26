@@ -1,0 +1,51 @@
+{
+  "title": "Unverified ML Dataset Lineage, Unsafe Model Serialization, or Gate Bypass",
+  "id": "8fc35886-1b24-4ffd-91c3-ab305f1d0987",
+  "status": "experimental",
+  "description": "Detects MLOps pipeline events indicating unapproved dataset lineage revisions, unsafe serialized model weight imports (such as pickle), unsigned model promotion, or holdout-slice regression gate bypasses.",
+  "references": [
+    "https://attack.mitre.org/techniques/T1565/001/",
+    "https://attack.mitre.org/techniques/T1565/002/",
+    "https://attack.mitre.org/techniques/T1195/",
+    "https://attack.mitre.org/techniques/T1203/"
+  ],
+  "author": "ARTEX Defensive Suite Contributors",
+  "date": "2026-12-25",
+  "tags": [
+    "attack.impact",
+    "attack.initial_access",
+    "attack.execution",
+    "attack.t1565.001",
+    "attack.t1565.002",
+    "attack.t1195",
+    "attack.t1203"
+  ],
+  "logsource": {
+    "product": "mlops_platform",
+    "service": "model_and_lineage_audit"
+  },
+  "detection": {
+    "selection_lineage_or_pickle": {
+      "EventType": [
+        "unapproved_dataset_lineage",
+        "unsafe_pickle_deserialization",
+        "unsigned_model_promotion",
+        "holdout_slice_regression_bypass"
+      ]
+    },
+    "filter_approved": {
+      "ReleaseGateOverrideApproved": "true"
+    },
+    "condition": "selection_lineage_or_pickle and not filter_approved"
+  },
+  "falsepositives": [
+    "Isolated research sandbox experiments explicitly excluded from production model registries"
+  ],
+  "level": "high",
+  "fields": [
+    "DatasetRevision",
+    "ModelArtifactDigest",
+    "EventType",
+    "ActorId"
+  ]
+}

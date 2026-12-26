@@ -7,10 +7,12 @@ from pathlib import Path
 import sys
 from typing import Sequence
 
+from . import chain_catalog as chains_mod
+from . import chain_correlator as correlator
 from . import exposure_hygiene_audit as hygiene
 from . import gcp_posture_audit as gcp
 from . import threat_catalog as catalog
-from .guardrails import scan_owned_files
+from .guardrails import validate_suite
 
 
 def parser() -> argparse.ArgumentParser:
@@ -27,6 +29,7 @@ def parser() -> argparse.ArgumentParser:
     cloud.add_argument("--execute", action="store_true")
     cloud.add_argument("--authorized", action="store_true", help="Confirm written authorization for this project")
     cloud.add_argument("--timeout", type=int, default=30)
+
     scan = commands.add_parser("hygiene-scan", help="Passive scan of explicitly authorized local directories")
     scan.add_argument("target_dir", nargs="?", help="Authorized local directory to scan")
     scan.add_argument("--target", dest="target_flag", help="Authorized local directory to scan (alias for positional target_dir)")
@@ -40,32 +43,44 @@ def parser() -> argparse.ArgumentParser:
     scan.add_argument("--stale-hours", type=float, default=24)
     scan.add_argument("--max-file-bytes", type=int, default=2_097_152)
     scan.add_argument("--max-files", type=int, default=10000)
+
     threats = commands.add_parser("threats", help="Query defensive concepts and controls")
     threats.add_argument("--scope", choices=("network", "customer", "usg", "all"), default="all")
     threats.add_argument("--mitre")
-    check = commands.add_parser("self-check", help="Validate bundled catalog, rule structures, links and hygiene")
+
+    chains = commands.add_parser("chains", help="Query multi-step defensive attack chains")
+    chains.add_argument("--scope", choices=("network", "customer", "usg", "all"), default="all")
+    chains.add_argument("--priority", choices=("P0", "P1", "P2"))
+
+    correlate = commands.add_parser("correlate", help="Run offline multi-step chain correlation on normalized JSON events")
+    correlate.add_argument("--events", required=True, help="Path to normalized JSON event stream")
+    correlate.add_argument("--chain", action="append", dest="chain_ids", help="Optional repeatable chain ID filter (e.g. CHAIN-001)")
+
+    check = commands.add_parser("self-check", help="Validate bundled catalogs, rule structures, ATT&CK 20.2 tags, links and hygiene")
     check.add_argument("--denylist-file", help="Optional local newline-delimited denylist file (never committed)")
-    for command in (cloud, scan, threats, check):
+
+    for command in (cloud, scan, threats, chains, correlate, check):
         command.add_argument("--format", choices=("json", "md"), default="json")
     return result
 
 
 def self_check(denylist_file: str | Path | None = None) -> dict:
-    data = catalog.load_catalog()
-    errors = catalog.validate_catalog(data) + catalog.validate_rules()
-    guard = scan_owned_files(catalog.ROOT, denylist_file=denylist_file)
-    return {"passed": not errors and guard["passed"], "catalog_entries": len(data.get("threats", [])),
-            "sigma_rules": len(list((catalog.ROOT / "rules/sigma").glob("*.yml"))),
-            "errors": errors, "release_hygiene": guard,
-            "limits": "Structural/hygiene self-check only. Not a live cloud audit, SIEM integration test, or compliance certification."}
+    return validate_suite(catalog.ROOT, denylist_file=denylist_file)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
         if args.command == "gcp-plan":
-            plan = gcp.build_audit_plan(args.project, args.freshness, args.log_limit,
-                                      args.bucket, args.subnet, args.region, args.sink_name)
+            plan = gcp.build_audit_plan(
+                args.project,
+                args.freshness,
+                args.log_limit,
+                args.bucket,
+                args.subnet,
+                args.region,
+                args.sink_name,
+            )
             report = gcp.run_audit_plan(plan, args.execute, args.authorized, args.timeout)
             text = gcp.format_report_markdown(report) if args.format == "md" else gcp.format_report_json(report)
             code = 0 if report["complete"] else 2
@@ -75,17 +90,40 @@ def main(argv: Sequence[str] | None = None) -> int:
             target_dir = args.target_flag if args.target_flag is not None else args.target_dir
             if not target_dir:
                 raise ValueError("A target directory is required via positional target_dir or --target.")
-            report = hygiene.run_hygiene_scan(target_dir, backup_dir=args.backup_dir,
-                backup_baseline_bytes=args.backup_baseline_bytes, log_dir=args.log_dir,
-                http_headers_file=args.http_headers_file, max_file_bytes=args.max_file_bytes,
-                service_status_file=args.service_status_file, expected_services=tuple(args.expected_service),
-                stale_hours=args.stale_hours, max_files=args.max_files,
-                acl_snapshot_file=args.acl_snapshot_file)
+            report = hygiene.run_hygiene_scan(
+                target_dir,
+                backup_dir=args.backup_dir,
+                backup_baseline_bytes=args.backup_baseline_bytes,
+                log_dir=args.log_dir,
+                http_headers_file=args.http_headers_file,
+                max_file_bytes=args.max_file_bytes,
+                service_status_file=args.service_status_file,
+                expected_services=tuple(args.expected_service),
+                stale_hours=args.stale_hours,
+                max_files=args.max_files,
+                acl_snapshot_file=args.acl_snapshot_file,
+            )
             text = hygiene.format_report_markdown(report) if args.format == "md" else hygiene.format_report_json(report)
             code = 2 if report.errors else 0
         elif args.command == "threats":
             threats = catalog.query_threats(args.scope, args.mitre)
             text = catalog.format_threats_markdown(threats) if args.format == "md" else json.dumps(threats, indent=2) + "\n"
+            code = 0
+        elif args.command == "chains":
+            chain_items = chains_mod.query_chains(args.scope, args.priority)
+            text = (
+                chains_mod.format_chains_markdown(chain_items)
+                if args.format == "md"
+                else json.dumps(chain_items, indent=2) + "\n"
+            )
+            code = 0
+        elif args.command == "correlate":
+            report = correlator.correlate_events_file(args.events, chain_ids=args.chain_ids)
+            text = (
+                correlator.format_correlation_markdown(report)
+                if args.format == "md"
+                else correlator.format_correlation_json(report)
+            )
             code = 0
         else:
             result = self_check(denylist_file=args.denylist_file)
@@ -97,6 +135,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         return code
     except (ValueError, OSError, TypeError, KeyError) as error:
         # Avoid reflecting filesystem paths, credentials, or untrusted exception data.
-        print(json.dumps({"error": "Invalid input or unreadable audit data; review documented schema and access.",
-                          "kind": type(error).__name__}), file=sys.stderr)
+        print(
+            json.dumps(
+                {
+                    "error": "Invalid input or unreadable audit data; review documented schema and access.",
+                    "kind": type(error).__name__,
+                }
+            ),
+            file=sys.stderr,
+        )
         return 2

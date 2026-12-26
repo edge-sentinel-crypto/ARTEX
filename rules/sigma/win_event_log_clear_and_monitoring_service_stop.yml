@@ -4,8 +4,8 @@
   "description": "Windows Security 1102, System 104 and Service Control Manager 7036 indicators. Normalize Provider_Name and param1/param2 from XML; localize state strings as needed.",
   "tags": [
     "attack.defense_evasion",
-    "attack.t1070.001",
-    "attack.t1562.001"
+    "attack.t1685",
+    "attack.t1685.005"
   ],
   "logsource": {
     "product": "windows"
@@ -42,6 +42,7 @@
   "author": "ARTEX Defensive Suite Contributors",
   "date": "2026-12-25",
   "references": [
-    "https://attack.mitre.org/"
+    "https://attack.mitre.org/techniques/T1685/",
+    "https://attack.mitre.org/techniques/T1685/005/"
   ]
 }
